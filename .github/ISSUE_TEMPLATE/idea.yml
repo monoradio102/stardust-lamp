@@ -1,0 +1,22 @@
+name: アイデア・観測の共有 / Idea or observation
+description: こんな機能がほしい、こんな場所で測ってみた、など
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        アイデアや、観測してみた結果を気軽に書いてください。
+        観測の記録は、場所（都道府県くらいまで）、置き場所（窓ぎわ・地下など）、期間を書いてもらえると、ほかの記録と比べられます。
+
+        English is welcome.
+  - type: textarea
+    id: body
+    attributes:
+      label: 内容 / Details
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: 記録・写真 / Data and photos
+      description: CSV、グラフ、写真など（自宅の場所が分かるものは載せないでください）

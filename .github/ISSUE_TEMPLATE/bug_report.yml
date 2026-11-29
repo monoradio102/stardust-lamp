@@ -1,0 +1,52 @@
+name: 不具合の報告 / Bug report
+description: 光らない、数えない、Web モニターにつながらない、など
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。分かる範囲で書いてください。
+        中を開けて調べるときは、USB を抜いて 10 秒ほど待ってから触ってください（管のまわりに約 400V がかかります）。
+
+        English is welcome.
+  - type: dropdown
+    id: board
+    attributes:
+      label: 基板の版 / Board
+      options:
+        - v1（試作・自作）
+        - v2（BOOTH で購入）
+        - 分からない
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: ファームのバージョン / Firmware version
+      description: 起動時の 1 行目か、`version` コマンドで分かります（例 1.6.0）
+      placeholder: 1.6.0
+  - type: dropdown
+    id: mode
+    attributes:
+      label: モード / Mode
+      options:
+        - 宇宙線（2 本）
+        - 放射線（1 本）
+        - 分からない
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか / What happened
+      description: いつから、どうしたら起きるか、どうなってほしかったか
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: ログ・写真 / Logs and photos
+      description: シリアルの出力、記録の CSV、光り方の写真や動画があれば、ここに貼ってください
+  - type: input
+    id: setup
+    attributes:
+      label: つないでいるもの / Setup
+      description: PC（OS とブラウザ）、モバイルバッテリー、USB 充電器など

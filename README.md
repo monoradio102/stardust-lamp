@@ -136,6 +136,14 @@ images/                 写真
 
 この基板は GM 管を動かすために **約 400V** の高圧をつくります。動いている間は、高圧部（右上の「! 400V」の中）と管のクリップに触れないでください。止めたあとも、高圧が 10V 未満に下がるまで（10 秒ほど）待ってから触ります。
 
+## 参加するには
+
+不具合の報告、アイデア、観測の記録、直しの提案を歓迎します。[CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
+
 ## ライセンス
 
-[MIT](LICENSE)
+回路・基板・ファーム・Web モニター・研究レポートは [MIT](LICENSE) です。
+
+ただし、「星屑灯」「HOSHIKUZU-TŌ」の名前と、[brand/](brand/) のロゴは MIT の対象外です。改造したものや自分で作ったものを公開・販売するときは、別の名前とロゴを使ってください。「星屑灯をもとに作った」と書くのは歓迎です。
+
+The name "星屑灯 / HOSHIKUZU-TŌ" and the logos in [brand/](brand/) are not covered by the MIT License. If you share or sell your own build or a modified version, please use a different name and logo. Saying it is "based on 星屑灯" is welcome.

@@ -1,0 +1,6 @@
+blank_issues_enabled: true
+# BOOTH のショップができたら、購入・発送の問い合わせ先として足す
+# contact_links:
+#   - name: 購入・発送のお問い合わせ
+#     url: https://<shop>.booth.pm/
+#     about: ご注文、発送、返品のことは BOOTH のメッセージからお願いします
