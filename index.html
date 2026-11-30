@@ -168,6 +168,11 @@
   #msgs { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--muted); }
   #msgs li { padding: 2px 0; }
 
+  .v2only { display: none !important; }
+  body.v2 .v2only { display: flex !important; }
+  body.v2 .v2only.field.set { display: grid !important; }
+  input[type=range] { border: none; padding: 0; accent-color: var(--text); }
+  #diagTable td { text-align: left; } #diagTable td:first-child { color: var(--dim); width: 40%; }
   #toast { position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
            background: var(--text); color: var(--bg); padding: 10px 20px; font-size: 13px; letter-spacing: .06em;
            transition: opacity .3s, transform .3s; z-index: 10; }
@@ -183,13 +188,13 @@
   <button id="theme" class="theme" title="白黒を反転">反転</button>
   <span class="spacer"></span>
   <div class="seg modes" title="光り方">
-    <button data-mode="cosmic">宇宙線</button><button data-mode="rad">放射線</button><button data-mode="digital">デジタル</button>
+    <button data-mode="cosmic">宇宙線</button><button data-mode="rad">放射線</button>
   </div>
   <button id="connect" class="primary">基板につなぐ</button>
 </header>
 
 <div id="nosupport" class="notice">このブラウザは Web シリアルに対応していません。パソコンの Chrome か Edge で開くと、基板につないで記録できます。</div>
-<div id="fault" class="notice"></div>
+<div id="fault" class="notice"><span id="faultText"></span> <button id="resume" style="margin-left:12px;display:none">高圧を入れ直す</button></div>
 
 <div class="main">
   <div class="left">
@@ -204,7 +209,7 @@
       <div class="stat"><div class="k">管 A</div><div class="v" id="sA" style="color:var(--a)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">管 B</div><div class="v" id="sB" style="color:var(--b)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">高圧</div><div class="v" id="sHV">—<small>V</small></div><div class="s" id="sHVs">目標 —</div></div>
-      <div class="stat"><div class="k">電池</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
+      <div class="stat"><div class="k" id="sBatK">電池</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
       <div class="stat"><div class="k">偶然の一致</div><div class="v" id="sD">—<small>回</small></div><div class="s">1 ms ずらした同時（今日）</div></div>
     </div>
   </div>
@@ -215,8 +220,11 @@
         <button data-tab="rec" class="on">記録</button>
         <button data-tab="stars">時刻</button>
         <button data-tab="power">電源</button>
+        <button data-tab="baro" id="tabBaro" style="display:none">気圧</button>
         <span class="sep"></span>
         <button data-tab="set">設定</button>
+        <button data-tab="board" id="tabBoard" style="display:none">本体の記録</button>
+        <button data-tab="diag">診断</button>
         <button data-tab="exp">実験</button>
         <button data-tab="log">ログ</button>
       </div>
@@ -233,21 +241,52 @@
         <ul id="events"></ul>
       </div>
 
+      <div class="pane" id="tab-baro">
+        <h3>気圧<span id="baroNow" style="margin-left:auto;color:var(--dim)"></span></h3>
+        <div class="grow"><canvas id="baroChart"></canvas></div>
+        <h3>宇宙線の数（1 時間あたりに換算）</h3>
+        <div class="grow"><canvas id="baroCChart"></canvas></div>
+        <div class="note">気圧が高いと、宇宙線が通り抜ける空気が増えて、少し減ります（1 hPa あたり 0.15〜0.2% ほど）。何日も記録すると見えてきます。気圧は本体の中で測っています。</div>
+      </div>
+
       <div class="pane" id="tab-power">
-        <h3>高圧と電池</h3>
+        <h3 id="pwTitle">高圧と電池</h3>
         <div class="grow"><canvas id="pwChart"></canvas></div>
-        <div class="note">高圧は管にかけている電圧（目標 360 V 前後）。電池は単三・単四 2 本で約 3 V、2.2 V を切ったら交換の目安です。USB だけでつないでいるときは電池の線は出ません。</div>
+        <div class="note" id="pwNote">高圧は管にかけている電圧（目標 360 V 前後）。電池は単三・単四 2 本で約 3 V、2.2 V を切ったら交換の目安です。USB だけでつないでいるときは電池の線は出ません。</div>
       </div>
 
       <div class="pane" id="tab-set">
+        <div class="v2only field"><label>明るさ<small>右ほど明るい（いちばん右は、マイコンが止まっても光る明るさ）</small></label><input id="iBright" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryLook">試し点灯</button></div>
+        <div class="v2only field"><label>残光の長さ<small>右ほど長く、ゆっくり消える（いちばん右は、マイコンが止まっても同じ長さ）</small></label><input id="iFade" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryRad" title="放射線モードの短い光">短い光</button></div>
         <div class="field set"><label>高圧<small>管にかける電圧（0 で停止）</small></label><input id="iHv" type="number" min="0" max="450" step="5"><span class="unit">V</span><button data-set="hv">反映</button></div>
-        <div class="field set"><label>同時の幅<small>2 本の反応をひとつとみなす時間</small></label><input id="iWin" type="number" min="5" max="5000" step="5"><span class="unit">µs</span><button data-set="win">反映</button></div>
+        <div class="field set"><label>同時の幅<small>2 本の反応をひとつとみなす時間（記録の C を数える幅。ふだんは 100 µs）</small></label><input id="iWin" type="number" min="5" max="5000" step="5"><span class="unit">µs</span><button data-set="win">反映</button></div>
         <div class="field set"><label>不感時間<small>同じ管のパルスをこの間は数えない（0 で全部）</small></label><input id="iDead" type="number" min="0" max="5000" step="10"><span class="unit">µs</span><button data-set="dead">反映</button></div>
         <div class="field set"><label>放射線モードで光る長さ</label><input id="iFlash" type="number" min="0" max="200" step="5"><span class="unit">ms</span><button data-set="flash">反映</button></div>
-        <div class="field set"><label>高圧のオン時間<small>×50 ns。0 で連続駆動</small></label><input id="iHvon" type="number" min="0" max="300" step="10"><span class="unit"></span><button data-set="hvon">反映</button></div>
+        <div class="field set"><label>高圧のオン時間<small id="hvonUnit">×50 ns。0 で連続駆動</small></label><input id="iHvon" type="number" min="0" max="300" step="10"><span class="unit"></span><button data-set="hvon">反映</button></div>
         <div class="field set"><label>ログの間隔</label><input id="iLog" type="number" min="1" max="3600" step="1"><span class="unit">秒</span><button data-set="log">反映</button></div>
+        <div class="v2only field set"><label>線量の係数<small>µSv/h ÷ CPM。近くのモニタリングポストと晴れた日の平均どうしで合わせる</small></label><input id="iDose" type="number" min="0.0001" max="0.1" step="0.0001" style="width:88px"><span class="unit"></span><button data-set="dose">反映</button></div>
+        <div class="v2only field"><label>管の見張り<small>管が数えなくなったら高圧を止めて、点滅で知らせる</small></label><div class="seg" id="watchSeg"><button data-watch="on">入</button><button data-watch="off">切</button></div></div>
         <div class="row-btns"><button id="save" class="primary">基板に保存</button><button id="hvOff">高圧を止める</button><button id="kick">LED を光らせてみる</button></div>
         <div class="note">「基板に保存」を押すと、次に電源を入れたときもこの設定で動きます。</div>
+      </div>
+
+      <div class="pane" id="tab-board">
+        <h3>本体に残った記録</h3>
+        <div class="note" style="margin-top:-4px">星屑灯は 1 分ごとの記録（管 A・B、宇宙線、偶然の目安、気圧、温度、高圧）を本体に約 1 年分ためています。パソコンにつないでいなかった間の分も、ここから CSV で書き出せます。</div>
+        <div class="field"><label>書き出す期間</label><div class="seg" id="dumpRange"><button data-days="1" class="on">1 日</button><button data-days="7">7 日</button><button data-days="30">30 日</button><button data-days="0">全部</button></div></div>
+        <div class="field"><label>置き方のメモ<small>CSV の先頭に書きます（例: 縦置き、1 階の窓ぎわ、地下 2 階）。AI にレポートを頼むときの手がかりになります</small></label><input id="iNote" type="text" style="width:100%;text-align:left" maxlength="120"></div>
+        <div class="row-btns"><button id="dumpGo" class="primary">CSV に書き出す</button><span class="note" id="dumpNote"></span></div>
+        <div class="note">CSV と一緒に、GitHub に置いた「研究レポートの型」のプロンプトを ChatGPT や Claude に渡すと、自分の星屑灯のレポートが作れます。</div>
+      </div>
+
+      <div class="pane" id="tab-diag">
+        <h3>診断<button id="diagGo" style="margin-left:auto">読み直す</button></h3>
+        <div class="note" id="diagEmpty">基板をつなぐと、管や高圧の様子がここに出ます（v2 の基板のみ）。</div>
+        <table class="log mono" id="diagTable" style="display:none"><tbody id="diagBody"></tbody></table>
+        <h3 style="margin-top:10px">異常の記録</h3>
+        <ul id="faults" class="mono" style="list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--muted)"></ul>
+        <div class="row-btns" style="margin-top:8px"><button id="copyDiag" class="primary">サポート用の情報をコピー</button></div>
+        <div class="note">うまく光らないときは、このボタンでコピーした文字と、底面の番号が写った写真を送ってください。管・高圧・配線のどこがおかしいかを、こちらで確かめます。</div>
       </div>
 
       <div class="pane" id="tab-exp">
@@ -280,7 +319,7 @@
         <button id="wake" class="link" title="画面を消さない。一晩記録するときは、ページを開いたままこれを押しておく">画面 ON</button>
         <button id="clear" class="link" title="記録はこのブラウザにだけ残っています。どこにも送られません">消去</button></div>
       <div class="scroll"><table class="log mono">
-        <thead><tr><th>時刻</th><th>高圧 V</th><th>駆動 %</th><th>A</th><th>B</th><th>C</th><th>D</th><th>電池 V</th></tr></thead>
+        <thead><tr><th>時刻</th><th>高圧 V</th><th>駆動 %</th><th>A</th><th>B</th><th>C</th><th>D</th><th id="thBat">電池 V</th></tr></thead>
         <tbody id="logBody"><tr><td colspan="8" class="empty">基板をつなぐと、ここに 1 行ずつ記録が並びます</td></tr></tbody>
       </table></div>
     </div>
@@ -334,6 +373,7 @@ function addToMinute(r) {
   m[1] += r.A; m[2] += r.B; m[3] += r.C; m[4] += r.D;
   if (r.hv_V > 0) { m[5] += r.hv_V; m[6]++; }
   m[7] = r.vbat_V; m[8] = r.on; m[9] = r.mode;
+  if (lastBaro && !(m[10] > 0)) { m[10] = lastBaro[0]; m[11] = lastBaro[1]; }
 }
 
 // ---------------- time helpers ----------------
@@ -556,14 +596,25 @@ function updateStats() {
   recent = recent.filter(r => r.time > now - 3600);
   const logS = status.log_s || 10;
   const spanOf = (rs, lim) => rs.length ? Math.min(lim, now - rs[0].time + logS) : 0;
-  const r10 = recent.filter(r => r.time > now - 600), s10 = spanOf(r10, 600), s60 = spanOf(recent, 3600);
+  let r10 = recent.filter(r => r.time > now - 600), s10 = spanOf(r10, 600), s60 = spanOf(recent, 3600);
+  let rh = recent;
+  const full = Math.floor(now / 60) * 60;
+  const mm = (from) => minutes.filter(m => m[0] >= from && m[0] < full).map(m => ({ time: m[0] + 60, A: m[1], B: m[2], C: m[3], D: m[4] }));
+  if (s10 < 600) { const m10 = mm(full - 600); if (m10.length * 60 > s10) { r10 = m10; s10 = m10.length * 60; } }
+  if (s60 < 3600) { const m60 = mm(full - 3600); if (m60.length * 60 > s60) { rh = m60; s60 = m60.length * 60; } }
   // a rate from a few seconds of data swings wildly: wait for 1 min (tubes) and 10 min (coincidences)
   setV("sA", s10 >= 60 ? (sum(r10, "A") * 60 / s10).toFixed(1) : "—", "/分");
   setV("sB", s10 >= 60 ? (sum(r10, "B") * 60 / s10).toFixed(1) : "—", "/分");
-  if (s60 >= 600) { setV("sC", (sum(recent, "C") * 3600 / s60).toFixed(0), "/時"); $("sCs").textContent = "2 本同時、直近 1 時間"; }
-  else { setV("sC", sum(recent, "C"), "回"); $("sCs").textContent = s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : "2 本同時、直近 1 時間"; }
+  if (s60 >= 600) { setV("sC", (sum(rh, "C") * 3600 / s60).toFixed(0), "/時"); $("sCs").textContent = "2 本同時、直近 1 時間"; }
+  else { setV("sC", sum(rh, "C"), "回"); $("sCs").textContent = s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : "2 本同時、直近 1 時間"; }
   const m0 = midnight();
   setV("sD", minutes.filter(m => m[0] >= m0).reduce((s, m) => s + m[4], 0), "回");
+  if (isV2()) {  // rough dose: 10-min mean CPM per tube x the board's factor (not a measuring instrument)
+    const f = status.dose || 0.0066;
+    if (s10 >= 600) setV("sBat", ((sum(r10, "A") + sum(r10, "B")) / 2 * 60 / s10 * f).toFixed(3), "µSv/h");
+    else setV("sBat", "—", "µSv/h");
+    $("sBats").textContent = s10 >= 600 ? "目安（測定器ではない）" : "集計中（10 分の平均）";
+  }
 }
 let toastTimer = null;
 function toast(text) {
@@ -575,12 +626,55 @@ const MODE_INFO = {
   rad: ["放射線", "1 本の反応ごとに、短く光る"],
   digital: ["デジタル", "マイコンが同時を判定して光る"] };
 function setV(id, v, unit) { $(id).innerHTML = `${v}<small>${unit}</small>`; }
+const isV2 = () => !!status.fw && status.fw.startsWith("2.");
+// Brightness and afterglow. The board takes both as PWM duty x 256 (0-65280) and dithers the fraction, so the duty
+// D below is continuous (0-255).
+// Brightness: D puts R84 (10 k) across the 1 M of the 4.7 M / 1 M divider; the LED current goes as
+// bottom / (4.7 M + bottom) with bottom = 1 M || (R84 / D): 17 mA at D = 0, about 0.2 mA at D = 255. The slider is
+// on a log scale of the current (how the eye sees brightness): s = 0..100 -> fraction fmin^(1 - s/100).
+const BR_TOP = 4.7e6, BR_BOT = 1e6, BR_PAR = 10e3, BR_REF = BR_BOT / (BR_TOP + BR_BOT);
+function brFrac(d) { const bot = d > 0 ? 1 / (1 / BR_BOT + (d / 255) / BR_PAR) : BR_BOT; return (bot / (BR_TOP + bot)) / BR_REF; }
+const BR_FMIN = brFrac(255);
+function brDuty(f) { const g = f * BR_REF, bot = g * BR_TOP / (1 - g); return Math.min(255, Math.max(0, 255 * BR_PAR * (1 / bot - 1 / BR_BOT))); }
+const sliderToBright = sv => Math.round(brDuty(BR_FMIN ** (1 - sv / 100)) * 256);
+const brightToSlider = v => Math.round(100 * (1 - Math.log(brFrac(v / 256)) / Math.log(BR_FMIN)));
+// Afterglow: D puts R78 (47 k) across the 2.2 uF glow capacitor, next to the 5.7 M of the divider:
+// tau = 2.2 uF x (5.7 M || R78 / D), 12.5 s at D = 0 and 0.1 s at D = 255. What one sees is how long the glow stays
+// visible, which grows much slower than tau (the last part is too faint), so the slider is on the square root of tau:
+// the middle is about 3.7 s.
+const FD_C = 2.2e-6, FD_DIV = 5.7e6, FD_PAR = 47e3;
+const fadeTau = d => FD_C * (d > 0 ? 1 / (1 / FD_DIV + (d / 255) / FD_PAR) : FD_DIV);
+const FD_MIN = fadeTau(255), FD_MAX = fadeTau(0);
+function fdDuty(tau) { return Math.min(255, Math.max(0, 255 * FD_PAR * (FD_C / tau - 1 / FD_DIV))); }
+const sliderToFade = sv => { const r = Math.sqrt(FD_MIN) + (Math.sqrt(FD_MAX) - Math.sqrt(FD_MIN)) * sv / 100; return Math.round(fdDuty(r * r) * 256); };
+const fadeToSlider = v => Math.round(100 * (Math.sqrt(fadeTau(v / 256)) - Math.sqrt(FD_MIN)) / (Math.sqrt(FD_MAX) - Math.sqrt(FD_MIN)));
+const FAULT_JP = {
+  1: "管 A（上の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
+  2: "管 B（下の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
+  3: "2 本とも数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
+  4: "高圧がうまく上がらない（または上がりすぎた）ため止めました。",
+  5: "放電が止まらない管があります。管を取り替えてください。" };
+function applyVersion() {
+  const v2 = isV2();
+  document.body.classList.toggle("v2", v2);
+  $("tabBoard").style.display = v2 ? "" : "none";
+  $("tabBaro").style.display = v2 ? "" : "none";
+  $("sBatK").textContent = v2 ? "線量の目安" : "電池";
+  $("thBat").textContent = v2 ? "USB V" : "電池 V";
+  $("hvonUnit").textContent = v2 ? "×125 ns。0 で連続駆動" : "×50 ns。0 で連続駆動";
+  $("iHvon").max = v2 ? 120 : 300;
+  $("pwTitle").textContent = v2 ? "高圧と USB の電圧" : "高圧と電池";
+  const lab = v2 ? "USB (V)" : "電池 (V)";
+  if (pwChart.data.datasets[1].label !== lab) { pwChart.data.datasets[1].label = lab; pwChart.update(); }
+  $("pwNote").textContent = v2 ? "高圧は管にかけている電圧（目標 380 V 前後）。v2 は USB の 5V だけで動きます。"
+    : "高圧は管にかけている電圧（目標 360 V 前後）。電池は単三・単四 2 本で約 3 V、2.2 V を切ったら交換の目安です。USB だけでつないでいるときは電池の線は出ません。";
+}
 function showStatus() {
   if (status.hv_now !== undefined) setV("sHV", status.hv_now.toFixed(0), "V");
   let s = status.hv_target === undefined ? "目標 —" : status.hv_target ? `目標 ${status.hv_target} V` : "止めています";
   if (status.burst) s += status.duty !== undefined ? `　駆動 ${(status.duty / 10).toFixed(1)}%` : "";
   $("sHVs").textContent = s;
-  if (status.vbat !== undefined) {
+  if (status.vbat !== undefined && !isV2()) {
     const usb = status.vbat < 0.5;
     setV("sBat", usb ? "—" : status.vbat.toFixed(2), usb ? "" : "V");
     $("sBats").textContent = usb ? "電池なし（USB から給電）" : status.vbat < 2.2 ? "そろそろ交換" : "電池あり";
@@ -589,12 +683,23 @@ function showStatus() {
 
   const f = status.fault && status.fault !== "none";
   $("fault").style.display = f ? "block" : "none";
-  if (f) $("fault").textContent = "高圧が止まりました: " + status.fault + "　原因を確かめてから、高圧を設定し直してください。";
+  if (f && isV2()) {
+    $("faultText").textContent = "高圧を止めています: " + (FAULT_JP[status.fault_code] || status.fault) + "　直したら「高圧を入れ直す」か、背面のボタンを 1 回押してください。";
+    $("resume").style.display = "";
+  } else if (f) {
+    $("faultText").textContent = "高圧が止まりました: " + status.fault + "　原因を確かめてから、高圧を設定し直してください。";
+    $("resume").style.display = "none";
+  }
+  applyVersion();
 }
 function fillInputs() {  // put the board's values into the boxes, unless the person is typing in one
   const set = (id, v) => { if (v !== undefined && document.activeElement !== $(id)) $(id).value = v; };
   set("iHv", status.hv_target); set("iWin", status.win_us); set("iDead", status.dead_us); set("iFlash", status.flash_ms);
   set("iHvon", status.burst !== undefined ? status.burst : 0); set("iLog", status.log_s);
+  if (status.bright !== undefined) set("iBright", brightToSlider(status.bright));
+  if (status.fade !== undefined) set("iFade", fadeToSlider(status.fade));
+  set("iDose", status.dose);
+  document.querySelectorAll("[data-watch]").forEach(b => b.classList.toggle("on", status.watch !== undefined && (b.dataset.watch === "on") === !!status.watch));
 }
 
 // ---------------- charts ----------------
@@ -634,6 +739,39 @@ const pwChart = new Chart($("pwChart"), { type: "line",
               y2: { position: "right", grid: { display: false }, border, suggestedMin: 0, suggestedMax: 5 } },
     plugins: { legend } } });
 
+const baroChart = new Chart($("baroChart"), { type: "line",
+  data: { datasets: [{ label: "気圧 (hPa)", borderColor: "#e8e6e1", backgroundColor: "#e8e6e1", data: [], pointRadius: 0, borderWidth: 1.5 }] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    scales: { x: xAxis(), y: { grid, border, ticks: { callback: v => v.toFixed(1) } } }, plugins: { legend: { display: false } } } });
+const baroCChart = new Chart($("baroCChart"), { type: "bar",
+  data: { datasets: [{ label: "2 本同時（/時）", backgroundColor: "rgba(232,230,225,.75)", data: [], barPercentage: .6, categoryPercentage: 1 }] },
+  options: { animation: false, maintainAspectRatio: false, parsing: false,
+    scales: { x: { ...xAxis(), offset: true }, y: { beginAtZero: true, grid, border } }, plugins: { legend: { display: false } } } });
+// pressure from the minutes (live: the page asks the board once a minute; earlier: the board's own record)
+function renderBaro(now, from) {
+  const ms = minutes.filter(m => m[0] >= from && m[10] > 0);
+  const pb = rangeH <= 0.2 ? 60 : rangeH <= 3 ? 300 : rangeH <= 24 ? 900 : 3600;
+  const acc = new Map();
+  for (const m of ms) { const b = Math.floor(m[0] / pb) * pb; const a = acc.get(b) || [0, 0]; a[0] += m[10]; a[1]++; acc.set(b, a); }
+  const pts = [];
+  for (const [t, a] of [...acc].sort((x, y) => x[0] - y[0])) {   // break the line over gaps instead of drawing across them
+    if (pts.length && t + pb / 2 - pts[pts.length - 1].x > 2.5 * pb) pts.push({ x: t, y: null });
+    pts.push({ x: t + pb / 2, y: a[0] / a[1] });
+  }
+  baroChart.data.datasets[0].data = pts;
+  // coincidences per hour: 10 min bins up to 3 h, 1 h for a day, 6 h for a week
+  const cb = rangeH <= 3 ? 600 : rangeH <= 24 ? 3600 : 6 * 3600;
+  const cm = new Map(), full = Math.floor(now / 60) * 60;
+  for (const m of minutes) {
+    if (m[0] < from || m[0] >= full || !(m[6] && m[5] / m[6] > 300)) continue;   // only minutes with the HV up where the tubes count
+    const b = Math.floor(m[0] / cb) * cb; const a = cm.get(b) || [0, 0]; a[0] += m[3]; a[1]++; cm.set(b, a);
+  }
+  baroCChart.data.datasets[0].data = [...cm].filter(([, a]) => a[1] >= 5).map(([t, a]) => ({ x: t + cb / 2, y: a[0] * 60 / a[1] }));
+  const last = ms[ms.length - 1];
+  $("baroNow").textContent = last ? `いま ${last[10].toFixed(1)} hPa` : "";
+  for (const c of [baroChart, baroCChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
+}
+
 function renderCharts() {
   const now = Date.now() / 1000, from = now - rangeH * 3600;
   if (rangeH < 1) return renderLive(now, from);
@@ -664,6 +802,7 @@ function renderCharts() {
   pwChart.data.datasets[1].data = pts.filter(p => p.vbn).map(p => ({ x: p.t, y: p.vb / p.vbn }));
   abChart.data.datasets.forEach(d => d.pointRadius = 0);
   for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
+  renderBaro(now, from);
   renderEvents();
 }
 // last 10 minutes straight from the 10 s log lines, so a source brought near shows up at once
@@ -680,6 +819,7 @@ function renderLive(now, from) {
   pwChart.data.datasets[1].data = rs.filter(r => r.vbat_V > .5).map(r => ({ x: r.time, y: r.vbat_V }));
   for (const c of [abChart]) { c.data.datasets.forEach(d => { d.stepped = false; d.pointRadius = 1.5; }); }
   for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
+  renderBaro(now, from);
   renderEvents();
 }
 function renderEvents() {
@@ -700,7 +840,9 @@ function applyTheme(name) {
   dtChart.data.datasets[0].backgroundColor = T.bar;
   for (const c of [abChart, swChart]) { set(c, 0, T.a); set(c, 1, T.b); }
   set(pwChart, 0, T.hv); set(pwChart, 1, T.bat);
-  for (const c of [cChart, abChart, pwChart, swChart, dtChart]) {
+  baroChart.data.datasets[0].borderColor = T.hv; baroChart.data.datasets[0].backgroundColor = T.hv;
+  baroCChart.data.datasets[0].backgroundColor = T.bar;
+  for (const c of [cChart, abChart, pwChart, swChart, dtChart, baroChart, baroCChart]) {
     for (const ax of Object.values(c.options.scales)) { if (ax.ticks) ax.ticks.color = T.tick; if (ax.title) ax.title.color = T.tick; if (ax.grid) ax.grid.color = T.grid; }
     if (c.options.plugins.legend.labels) c.options.plugins.legend.labels.color = T.legend;
     c.update();
@@ -712,7 +854,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "tab-" + b.dataset.tab));
   // charts drawn while their tab was hidden have no size yet
-  for (const c of [cChart, abChart, pwChart, swChart, dtChart]) c.resize();
+  for (const c of [cChart, abChart, pwChart, swChart, dtChart, baroChart, baroCChart]) c.resize();
 });
 document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
   rangeH = +b.dataset.h;
@@ -743,6 +885,95 @@ function renderDt() {
   $("dtNote").textContent = dts.length ? `${dts.length} 回。同時の幅（±${status.win_us || 100} µs）の内側 ${within} 回` : "2 本の反応の時間差がここに溜まっていきます。";
 }
 
+// ---------------- v2: settings line, diagnosis, the board's own record ----------------
+let lastBaro = null, baroAsked = false, connectedMin = Infinity, boardBusy = false, syncing = false, syncRows = [], skipFirstRow = false, rtcSynced = false, cfgAsked = false, dumping = false, dumpRows = [], diagLine = "", faultLines = [];
+function kvOf(line) {
+  const kv = {};
+  for (const part of line.split(",").slice(1)) { const i = part.indexOf("="); if (i > 0) kv[part.slice(0, i)] = part.slice(i + 1); }
+  return kv;
+}
+const pad2 = n => String(n).padStart(2, "0");
+function localStamp(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+const DIAG_JP = [["sn", "製造番号"], ["id", "チップ ID"], ["fw", "ファーム"], ["up", "電源を入れてから（秒）"], ["hv", "高圧 目標/実測（V）"],
+  ["cpmA10", "管 A（直近 10 分、/分）"], ["cpmB10", "管 B（直近 10 分、/分）"], ["cpmA60", "管 A（直近 1 時間、/分）"], ["cpmB60", "管 B（直近 1 時間、/分）"],
+  ["cpmC60", "宇宙線（直近 1 時間、/分）"], ["min", "集計した分数"], ["rA", "管 A のふだん（学習、/分）"], ["rB", "管 B のふだん（学習、/分）"],
+  ["learned_h", "学習した時間"], ["watch", "見張り"], ["fault", "異常"], ["mode", "光り方"], ["v5", "USB の電圧（V）"]];
+function showDiag(line) {
+  diagLine = line; faultLines = []; $("faults").innerHTML = "";
+  const kv = kvOf(line);
+  $("diagBody").innerHTML = DIAG_JP.filter(([k]) => kv[k] !== undefined).map(([k, jp]) => `<tr><td>${jp}</td><td>${kv[k]}</td></tr>`).join("");
+  $("diagTable").style.display = ""; $("diagEmpty").style.display = "none";
+  setTimeout(() => { if (!faultLines.length) $("faults").innerHTML = "<li>ありません</li>"; }, 1500);
+}
+const FAULT_SHORT = { 1: "管 A が数えない", 2: "管 B が数えない", 3: "2 本とも数えない", 4: "高圧の異常", 5: "放電が止まらない" };
+function addFaultRow(line) {
+  faultLines.push(line);
+  const p = line.split(","), kv = kvOf(line);
+  const li = document.createElement("li");
+  li.textContent = `${p[1]}　${FAULT_SHORT[kv.code] || "種類 " + kv.code}　（ふだんの数 A ${kv.rA}・B ${kv.rB} /分）`;
+  $("faults").append(li);
+}
+// on connecting a v2 board: read the minutes this browser missed (up to 7 days) from the board's own record
+function startSync() {
+  // walk back from now: past the minutes this browser already has, then over the run it is missing (the time since
+  // the page was last open, or since the records were cleared), up to 7 days. The board sends what it has of it.
+  const now = Date.now() / 1000, lim = now - 7 * 86400, have = new Set(minutes.map(m => m[0]));
+  let t = Math.floor(now / 60) * 60 - 60;
+  while (t > lim && have.has(t)) t -= 60;
+  const gapEnd = t;
+  while (t > lim && !have.has(t)) t -= 60;
+  if (gapEnd - t < 180) return;   // nothing missing but a minute or two
+  const n = Math.ceil((now - t) / 60) + 1;
+  syncing = true; syncRows = [];
+  send("dump " + n);
+  addMsg(`本体の記録から、ここにない ${n > 1440 ? Math.round(n / 1440) + " 日" : n + " 分"}ぶんを読んでいます`);
+}
+function boardTime(stamp) {  // "YYYY-MM-DD HH:MM:SS" in the board's clock (set from this PC, local time)
+  const [d, t] = stamp.split(" "), [y, mo, da] = d.split("-").map(Number), [h, mi, se] = t.split(":").map(Number);
+  return new Date(y, mo - 1, da, h, mi, se).getTime() / 1000;
+}
+function finishSync() {
+  syncing = false;
+  const have = new Set(minutes.map(m => m[0]));
+  let added = 0;
+  for (const row of syncRows) {
+    const p = row.split(",");
+    if (p.length < 13) continue;
+    const end = boardTime(p[1]), secs = +p[2];
+    const t = Math.floor((end - secs / 2) / 60) * 60;  // the minute that holds the middle of the counting window
+    if (have.has(t) || !(end > 0) || t >= connectedMin) continue;  // from connecting on, the live lines fill the minutes
+    have.add(t);
+    const hv = +p[9];
+    minutes.push([t, +p[3], +p[4], +p[5], +p[6], hv > 0 ? hv : 0, hv > 0 ? 1 : 0, +p[10], "", p[11], +p[7], +p[8]]);
+    added++;
+  }
+  syncRows = [];
+  minutes.sort((a, b) => a[0] - b[0]);
+  persist(); updateStats(); renderCharts();
+  addMsg(added ? `本体の記録から ${added} 分ぶんを読み込みました` : "本体の記録に、ここにない分はありませんでした");
+}
+
+function finishDump() {
+  dumping = false;
+  $("dumpGo").disabled = false;
+  const note = ($("iNote").value || "").replace(/[\r\n]+/g, " ");
+  try { localStorage.setItem("stardust.note", note); } catch (e) {}
+  const head = ["# 星屑灯 v2 の記録（本体のフラッシュ、1 分ごと）",
+    `# 製造番号: ${status.sn || "none"}, チップ ID: ${status.chip || ""}, ファーム: ${status.fw || ""}`,
+    `# 置き方のメモ: ${note}`,
+    `# 書き出し: ${localStamp(new Date())}（パソコンの時刻）`,
+    "# time は本体の時計（日本時間）。flags: 1 = 時計が止まっていた、2 = 高圧の異常、4 = 気圧なし、8 以上 = 見張りの異常の種類 × 8",
+    "# A・B = 管ごとの数、C = 2 本同時（宇宙線）、D = 1 ms ずらした同時（偶然の目安）、seconds = 数えた秒数",
+    "seq,time,seconds,A,B,C,D,hPa,degC,hv_V,v5_V,mode,flags"];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[...head, ...dumpRows].join("\n") + "\n"], { type: "text/csv" }));
+  a.download = `stardust_${status.sn && status.sn !== "none" ? status.sn + "_" : ""}${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  $("dumpNote").textContent = `${dumpRows.length} 件を書き出しました`;
+}
+
 // ---------------- Web Serial: CH340 (1a86:7523), 115200 baud ----------------
 let port = null, writer = null, reader = null, evRetries = 0;
 const sent = new Set();  // our own commands come back on the one-wire line; drop those
@@ -757,10 +988,13 @@ function send(c) {
 async function pump() {
   pumping = true;
   while (queue.length && writer) {
+    while (boardBusy && writer) await new Promise(r => setTimeout(r, 100));
+    if (!writer) break;
     const c = queue.shift();
     sent.add(c);
     if (c !== "status") addMsg("> " + c);
     try { await writer.write(new TextEncoder().encode(c + "\n")); } catch (e) { break; }
+    if (c.startsWith("dump")) boardBusy = true;
     await new Promise(r => setTimeout(r, 350));
   }
   pumping = false;
@@ -782,6 +1016,8 @@ function parseStatus(line) {
     else if (part.startsWith("dead")) out.dead_us = parseInt(w[1]);
     else if (part.startsWith("flash")) out.flash_ms = parseInt(w[1]);
     else if (part.startsWith("log")) out.log_s = parseInt(w[1]);
+    else if (part.startsWith("bright")) out.bright = parseInt(w[1]);
+    else if (part.startsWith("fade")) out.fade = parseInt(w[1]);
     else if (part.startsWith("fault")) out.fault = part.slice(6);
     else if (part.startsWith("fw ")) out.fw = w[1];
   }
@@ -806,6 +1042,30 @@ function handleLine(line) {
     return;
   }
   if (line.startsWith("dt,")) { dts.push(parseInt(line.slice(3))); renderDt(); return; }
+  if (line.startsWith("rec,") && dumping) { dumpRows.push(line.slice(4)); if (dumpRows.length % 200 === 0) $("dumpNote").textContent = `${dumpRows.length} 件…`; return; }
+  if (line.startsWith("rec,") && syncing) { syncRows.push(line.slice(4)); return; }
+  if (line.startsWith("# rec,seq")) return;
+  if (line.startsWith("# dump done")) { boardBusy = false; if (dumping) finishDump(); else if (syncing) finishSync(); return; }
+  if (line.startsWith("cfg,")) {
+    const kv = kvOf(line);
+    Object.assign(status, { sn: kv.sn, chip: kv.id, fw: kv.fw, hv_target: +kv.hv, mode: kv.mode, bright: +kv.bright, fade: +kv.fade,
+      flash_ms: +kv.flash, win_us: +kv.win, dead_us: +kv.dead, log_s: +kv.log, watch: kv.watch === "1", dose: +kv.dose, fault_code: +kv.fault });
+    if (!+kv.fault) status.fault = "none";
+    $("fw").textContent = "fw " + kv.fw + (kv.sn && kv.sn !== "none" ? "　" + kv.sn : "");
+    if (isV2() && !rtcSynced) { rtcSynced = true; send("rtc " + localStamp(new Date())); startSync(); baroAsked = true; send("baro"); }
+    showStatus(); fillInputs(); updateStats();
+    return;
+  }
+  if (line.startsWith("# baro ") && line.includes(" hPa")) {
+    const m = line.match(/# baro ([\d.]+) hPa, ([-\d.]+) C/);
+    if (m) { lastBaro = [+m[1], +m[2]]; const cur = minutes[minutes.length - 1]; if (cur && cur[0] === Math.floor(now / 60) * 60) { cur[10] = lastBaro[0]; cur[11] = lastBaro[1]; } persist(); }
+    if (!baroAsked) addMsg(line);
+    baroAsked = false;
+    return;
+  }
+  if (line.startsWith("diag,")) { showDiag(line); return; }
+  if (line.startsWith("diag_fault,")) { addFaultRow(line); return; }
+  if (line.startsWith("! HV stopped") && isV2()) { addMsg(line); setTimeout(() => send("get"), 400); return; }
   if (line.startsWith("# hv target")) {
     const st = parseStatus(line);
     Object.assign(status, st); showStatus(); fillInputs();
@@ -813,6 +1073,7 @@ function handleLine(line) {
     $("fw").textContent = st.fw ? "fw " + st.fw : "fw 1.3 以前";
     $("fw").title = st.fw ? "基板のファームのバージョン" : "反応の知らせ（ev）に対応していない古いファームです";
     if (awaiting) { toast(awaiting); awaiting = null; }
+    if (isV2() && status.sn === undefined && !cfgAsked) { cfgAsked = true; send("get"); }
     return;
   }
   if (line.startsWith("# sweep:")) { sweeping = true; swChart.data.datasets.forEach(d => d.data = []); $("swBox").style.display = "block"; swChart.update(); setSweepUi(); }
@@ -824,6 +1085,7 @@ function handleLine(line) {
     addMsg(line); return;
   }
   if (parts.length === FIELDS.length && !line.startsWith("#")) {
+    if (skipFirstRow) { skipFirstRow = false; return; }
     const r = { time: now };
     FIELDS.forEach((k, i) => r[k] = k === "mode" ? parts[i] : parseFloat(parts[i]));
     if (FIELDS.slice(0, 8).some(k => Number.isNaN(r[k]))) { addMsg(line); return; }
@@ -862,6 +1124,7 @@ async function readLoop() {
     try { writer.releaseLock(); } catch (e) {}
     try { await port.close(); } catch (e) {}
     writer = null; port = null; $("fw").textContent = ""; evLive = false; evRetries = 0; queue = [];
+    rtcSynced = false; cfgAsked = false; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
     $("connect").textContent = "基板につなぐ";
     demo(true);
   }
@@ -874,11 +1137,13 @@ async function connect() {
     $("connect").textContent = "切断する";
     demo(false);
     readLoop();
-    send("log 10"); send("ev on"); send("status");
+    skipFirstRow = true; connectedMin = Math.floor(Date.now() / 60000) * 60;
+    send("log 10"); send("ev on"); send("status"); send("get");
   } catch (e) {
     addMsg("つなげませんでした: " + e.message);
   }
 }
+setInterval(() => { if (writer && isV2() && !boardBusy && !syncing && !dumping) { baroAsked = true; send("baro"); } }, 60000);
 setInterval(() => {
   const ok = Date.now() - lastSeen < ((status.log_s || 10) * 2 + 5) * 1000;
   $("conn").className = "pill" + (ok ? " on" : port ? " stale" : "");
@@ -888,14 +1153,37 @@ setInterval(() => {
 // ---------------- buttons ----------------
 const MODE_JP = { cosmic: "宇宙線", rad: "放射線", digital: "デジタル" };
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => cmd("mode " + b.dataset.mode, `光り方を「${MODE_JP[b.dataset.mode]}」にしました`));
-const inputOf = { hv: "iHv", win: "iWin", dead: "iDead", flash: "iFlash", hvon: "iHvon", log: "iLog" };
+const inputOf = { hv: "iHv", win: "iWin", dead: "iDead", flash: "iFlash", hvon: "iHvon", log: "iLog", dose: "iDose" };
 document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
   const v = $(inputOf[b.dataset.set]).value;
   if (v === "" || isNaN(+v)) return;
+  if (b.dataset.set === "dose") { cmd(`dose ${(+v).toFixed(5)}`, "反映しました"); send("get"); return; }
   cmd(`${b.dataset.set} ${Math.round(+v)}`, "反映しました");
 });
 $("hvOff").onclick = () => cmd("hv 0", "高圧を止めました");
-$("kick").onclick = () => cmd("kick 30", "LED を光らせました");
+$("kick").onclick = () => cmd(isV2() ? "test" : "kick 30", "LED を光らせました");
+$("iBright").onchange = () => { cmd("bright " + sliderToBright(+$("iBright").value), "明るさを変えました"); setTimeout(() => send("test"), 400); };
+$("iFade").onchange = () => { cmd("fade " + sliderToFade(+$("iFade").value), "残光の長さを変えました"); setTimeout(() => send("test"), 400); };
+$("tryLook").onclick = () => cmd("test", "試し点灯");
+$("tryRad").onclick = () => cmd("test rad", "放射線モードの短い光");
+document.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => { cmd("watch " + b.dataset.watch, b.dataset.watch === "on" ? "見張りを入れました" : "見張りを切りました"); send("get"); });
+$("resume").onclick = () => { cmd("resume", "高圧を入れ直しました"); send("get"); };
+$("diagGo").onclick = () => { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } send("diag"); };
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { if (b.dataset.tab === "diag" && writer && isV2()) send("diag"); }));
+$("copyDiag").onclick = async () => {
+  if (!diagLine) { toast("先に基板をつないで、診断を読んでください"); return; }
+  const text = ["星屑灯 サポート用の情報", diagLine, ...faultLines, "page " + localStamp(new Date())].join("\n");
+  try { await navigator.clipboard.writeText(text); toast("コピーしました"); }
+  catch (e) { prompt("この文字をコピーしてください", text); }
+};
+document.querySelectorAll("#dumpRange button").forEach(b => b.onclick = () => document.querySelectorAll("#dumpRange button").forEach(x => x.classList.toggle("on", x === b)));
+$("dumpGo").onclick = () => {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  const days = +document.querySelector("#dumpRange button.on").dataset.days;
+  dumping = true; dumpRows = []; $("dumpGo").disabled = true; $("dumpNote").textContent = "読み出し中…";
+  send(days ? `dump ${days * 1440}` : "dump all");
+};
+try { $("iNote").value = localStorage.getItem("stardust.note") || ""; } catch (e) {}
 $("save").onclick = () => cmd("save", "基板に保存しました");
 function setSweepUi() { $("swGo").disabled = sweeping; $("swGo").textContent = sweeping ? "測定中…" : "開始"; }
 $("swGo").onclick = () => {
@@ -931,6 +1219,8 @@ $("csv").onclick = () => {
 $("clear").onclick = () => {
   if (!confirm("このブラウザに残した記録と星屑を消しますか？")) return;
   minutes = []; stars = []; recent = []; persist(); updateHeroText(); updateStats(); renderCharts();
+  $("logBody").innerHTML = '<tr><td colspan="8" class="empty">基板をつなぐと、ここに 1 行ずつ記録が並びます</td></tr>';
+  $("feed").innerHTML = "";
 };
 let wakeLock = null, wantWake = false;
 async function holdWake() {
