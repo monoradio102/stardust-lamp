@@ -256,8 +256,8 @@
       </div>
 
       <div class="pane" id="tab-set">
-        <div class="v2only field"><label>明るさ<small>右ほど明るい（いちばん右は、マイコンが止まっても光る明るさ）</small></label><input id="iBright" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryLook">試し点灯</button></div>
-        <div class="v2only field"><label>残光の長さ<small>右ほど長く、ゆっくり消える（いちばん右は、マイコンが止まっても同じ長さ）</small></label><input id="iFade" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryRad" title="放射線モードの短い光">短い光</button></div>
+        <div class="v2only field"><label>明るさ<small>右ほど明るい</small></label><input id="iBright" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryLook">試し点灯</button></div>
+        <div class="v2only field"><label>残光の長さ<small>右ほど長く、ゆっくり消える</small></label><input id="iFade" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryRad" title="放射線モードの短い光">短い光</button></div>
         <div class="field set"><label>高圧<small>管にかける電圧（0 で停止）</small></label><input id="iHv" type="number" min="0" max="450" step="5"><span class="unit">V</span><button data-set="hv">反映</button></div>
         <div class="field set"><label>同時の幅<small>2 本の反応をひとつとみなす時間（記録の C を数える幅。ふだんは 100 µs）</small></label><input id="iWin" type="number" min="5" max="5000" step="5"><span class="unit">µs</span><button data-set="win">反映</button></div>
         <div class="field set"><label>不感時間<small>同じ管のパルスをこの間は数えない（0 で全部）</small></label><input id="iDead" type="number" min="0" max="5000" step="10"><span class="unit">µs</span><button data-set="dead">反映</button></div>
@@ -265,6 +265,7 @@
         <div class="field set"><label>高圧のオン時間<small id="hvonUnit">×50 ns。0 で連続駆動</small></label><input id="iHvon" type="number" min="0" max="300" step="10"><span class="unit"></span><button data-set="hvon">反映</button></div>
         <div class="field set"><label>ログの間隔</label><input id="iLog" type="number" min="1" max="3600" step="1"><span class="unit">秒</span><button data-set="log">反映</button></div>
         <div class="v2only field set"><label>線量の係数<small>µSv/h ÷ CPM。近くのモニタリングポストと晴れた日の平均どうしで合わせる</small></label><input id="iDose" type="number" min="0.0001" max="0.1" step="0.0001" style="width:88px"><span class="unit"></span><button data-set="dose">反映</button></div>
+        <div class="v2only field"><label>モバイルバッテリー用の keep-alive<small>ときどき電流を流して、バッテリーが「使われていない」と切ってしまうのを防ぎます。低電流モードのあるバッテリー（Anker など）なら「切」のまま、そのモードで使うのがいちばん長くもちます</small></label><div class="seg" id="keepSeg"><button data-keep="0">切</button><button data-keep="5 100">入</button><button data-keep="1 1000" title="約 115 mA を流し続けます。低電流モードのないバッテリー向け。電池の減りが 10 倍ほど早くなります">流し続ける</button></div></div>
         <div class="v2only field"><label>管の見張り<small>管が数えなくなったら高圧を止めて、点滅で知らせる</small></label><div class="seg" id="watchSeg"><button data-watch="on">入</button><button data-watch="off">切</button></div></div>
         <div class="row-btns"><button id="save" class="primary">基板に保存</button><button id="hvOff">高圧を止める</button><button id="kick">LED を光らせてみる</button></div>
         <div class="note">「基板に保存」を押すと、次に電源を入れたときもこの設定で動きます。</div>
@@ -338,14 +339,19 @@ const $ = id => document.getElementById(id);
 const FIELDS = ["t_s", "hv_V", "on", "A", "B", "C", "D", "vbat_V", "mode"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---------------- storage: one row per minute, 14 days ----------------
+// ---------------- storage: one row per minute, 14 days, kept per board ----------------
 // minute row: [t (minute start, s), A, B, C, D, hvSum, hvN, vbat, duty or on, mode]
-const KEY_MIN = "stardust.v2.minutes", KEY_STARS = "stardust.v2.stars";
+// Each v2 board keeps its own record here, under its serial number (or its chip ID when it has none), so two lamps
+// on one PC never mix. v1 boards (no serial) and records from before this change use the plain keys.
+const KEY_MIN = "stardust.v2.minutes", KEY_STARS = "stardust.v2.stars", KEY_BOARD = "stardust.v2.board";
 const KEEP_MIN = 14 * 24 * 60;
 let minutes = [], stars = [], recent = [], status = {}, lastSeen = 0, evLive = false;
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
-minutes = load(KEY_MIN, []);
-stars = load(KEY_STARS, []);  // times (s) of coincidences
+const keyMin = b => b ? KEY_MIN + "." + b : KEY_MIN, keyStars = b => b ? KEY_STARS + "." + b : KEY_STARS;
+let boardKey = "";  // whose record is on the page: the last board connected
+try { boardKey = localStorage.getItem(KEY_BOARD) || ""; } catch (e) {}
+minutes = load(keyMin(boardKey), []);
+stars = load(keyStars(boardKey), []);  // times (s) of coincidences
 (function migrate() {  // records kept by the first version of this page
   const old = load("stardust.records", null);
   if (!old || minutes.length) return;
@@ -353,14 +359,27 @@ stars = load(KEY_STARS, []);  // times (s) of coincidences
   try { localStorage.removeItem("stardust.records"); } catch (e) {}
 })();
 let saveTimer = null;
-function persist() {
+function flush() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    if (minutes.length > KEEP_MIN) minutes.splice(0, minutes.length - KEEP_MIN);
-    const cut = Date.now() / 1000 - 3 * 86400;
-    stars = stars.filter(t => t > cut);
-    try { localStorage.setItem(KEY_MIN, JSON.stringify(minutes)); localStorage.setItem(KEY_STARS, JSON.stringify(stars)); } catch (e) {}
-  }, 1500);
+  if (minutes.length > KEEP_MIN) minutes.splice(0, minutes.length - KEEP_MIN);
+  const cut = Date.now() / 1000 - 3 * 86400;
+  stars = stars.filter(t => t > cut);
+  try { localStorage.setItem(keyMin(boardKey), JSON.stringify(minutes)); localStorage.setItem(keyStars(boardKey), JSON.stringify(stars)); } catch (e) {}
+}
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1500); }
+// a v2 board said who it is (cfg line): show its own record. What came in since connecting moves along with it.
+function switchBoard(b) {
+  if (b === boardKey) return;
+  const live = minutes.filter(m => m[0] >= connectedMin), liveStars = stars.filter(t => t >= connectedMin);
+  minutes = minutes.filter(m => m[0] < connectedMin); stars = stars.filter(t => t < connectedMin);
+  flush();
+  boardKey = b;
+  try { localStorage.setItem(KEY_BOARD, b); } catch (e) {}
+  minutes = load(keyMin(b), []).filter(m => m[0] < connectedMin).concat(live);
+  stars = load(keyStars(b), []).filter(t => t < connectedMin).concat(liveStars);
+  recent = [];
+  flush(); updateHeroText(); updateStats(); renderCharts();
+  addMsg(`${b} の記録を表示しています（本体ごとに分けて残します）`);
 }
 function addToMinute(r) {
   const t = Math.floor(r.time / 60) * 60;
@@ -700,6 +719,11 @@ function fillInputs() {  // put the board's values into the boxes, unless the pe
   if (status.fade !== undefined) set("iFade", fadeToSlider(status.fade));
   set("iDose", status.dose);
   document.querySelectorAll("[data-watch]").forEach(b => b.classList.toggle("on", status.watch !== undefined && (b.dataset.watch === "on") === !!status.watch));
+  if (status.keep !== undefined) {  // "S/MS": off when S is 0, always on when MS reaches the interval
+    const [ks, km] = status.keep.split("/").map(Number);
+    const k = !ks ? "0" : km >= ks * 1000 ? "1 1000" : "5 100";
+    document.querySelectorAll("[data-keep]").forEach(b => b.classList.toggle("on", b.dataset.keep === k));
+  }
 }
 
 // ---------------- charts ----------------
@@ -994,6 +1018,7 @@ async function pump() {
     sent.add(c);
     if (c !== "status") addMsg("> " + c);
     try { await writer.write(new TextEncoder().encode(c + "\n")); } catch (e) { break; }
+    if (pending && c === pending.c) pending.writtenAt = Date.now();
     if (c.startsWith("dump")) boardBusy = true;
     await new Promise(r => setTimeout(r, 350));
   }
@@ -1001,7 +1026,45 @@ async function pump() {
 }
 // commands from the buttons: the board answers with a status line, which confirms them on screen
 let awaiting = null;
-function cmd(c, label) { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } awaiting = label || null; send(c); if (c !== "status") send("status"); }
+// A command sent while the board is talking can be lost on the shared wire (a few % of them). For settings
+// the status line can confirm, check the board's value and send again (v2 only; ranges as the firmware clamps).
+const clampTo = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const CHECKS = {
+  hv: v => s => s.hv_target === (v <= 0 ? 0 : Math.min(v, 450)),
+  mode: v => s => s.mode === v,
+  win: v => s => s.win_us === clampTo(+v, 5, 5000),
+  dead: v => s => s.dead_us === clampTo(+v, 0, 5000),
+  flash: v => s => s.flash_ms === clampTo(+v, 0, 200),
+  log: v => s => s.log_s === clampTo(+v, 1, 3600),
+  hvon: v => s => s.burst === clampTo(+v, 0, 120),
+  bright: v => s => s.bright === clampTo(+v, 0, 65280),
+  fade: v => s => s.fade === clampTo(+v, 0, 65280),
+  save: () => () => savedAt > (pending ? pending.writtenAt : 0),
+};
+let pending = null, savedAt = 0;
+function cmd(c, label) {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  const [name, arg] = c.split(" ");
+  pending = isV2() && CHECKS[name] ? { c, label: label || null, check: CHECKS[name](name === "mode" ? arg : +arg), tries: 1, writtenAt: 0 } : null;
+  awaiting = pending ? null : label || null;
+  send(c); if (c !== "status") send("status");
+}
+// called with each status line; true when it was handled here
+function checkPending() {
+  if (!pending) return false;
+  if (pending.check(status)) { if (pending.label) toast(pending.label); pending = null; return true; }
+  if (!pending.writtenAt || Date.now() - pending.writtenAt < 300) return true;  // a reply from before our command
+  if (pending.tries < 3) {
+    pending.tries++; pending.writtenAt = 0;
+    addMsg(`本体に届かなかったので、もう一度送ります（${pending.c}）`);
+    send(pending.c); send("status");
+  } else {
+    addMsg(`本体に届きませんでした: ${pending.c}`);
+    toast("本体に届きませんでした。もう一度押してください");
+    pending = null;
+  }
+  return true;
+}
 
 function parseStatus(line) {
   const out = {};
@@ -1049,9 +1112,11 @@ function handleLine(line) {
   if (line.startsWith("cfg,")) {
     const kv = kvOf(line);
     Object.assign(status, { sn: kv.sn, chip: kv.id, fw: kv.fw, hv_target: +kv.hv, mode: kv.mode, bright: +kv.bright, fade: +kv.fade,
-      flash_ms: +kv.flash, win_us: +kv.win, dead_us: +kv.dead, log_s: +kv.log, watch: kv.watch === "1", dose: +kv.dose, fault_code: +kv.fault });
+      flash_ms: +kv.flash, win_us: +kv.win, dead_us: +kv.dead, log_s: +kv.log, watch: kv.watch === "1", dose: +kv.dose, fault_code: +kv.fault,
+      keep: kv.keep });
     if (!+kv.fault) status.fault = "none";
     $("fw").textContent = "fw " + kv.fw + (kv.sn && kv.sn !== "none" ? "　" + kv.sn : "");
+    if (isV2()) switchBoard(kv.sn && kv.sn !== "none" ? kv.sn : kv.id || "");
     if (isV2() && !rtcSynced) { rtcSynced = true; send("rtc " + localStamp(new Date())); startSync(); baroAsked = true; send("baro"); }
     showStatus(); fillInputs(); updateStats();
     return;
@@ -1066,13 +1131,14 @@ function handleLine(line) {
   if (line.startsWith("diag,")) { showDiag(line); return; }
   if (line.startsWith("diag_fault,")) { addFaultRow(line); return; }
   if (line.startsWith("! HV stopped") && isV2()) { addMsg(line); setTimeout(() => send("get"), 400); return; }
+  if (line.startsWith("# saved")) savedAt = Date.now();
   if (line.startsWith("# hv target")) {
     const st = parseStatus(line);
     Object.assign(status, st); showStatus(); fillInputs();
     // firmware before 1.4.0 does not report its version
     $("fw").textContent = st.fw ? "fw " + st.fw : "fw 1.3 以前";
     $("fw").title = st.fw ? "基板のファームのバージョン" : "反応の知らせ（ev）に対応していない古いファームです";
-    if (awaiting) { toast(awaiting); awaiting = null; }
+    if (!checkPending() && awaiting) { toast(awaiting); awaiting = null; }
     if (isV2() && status.sn === undefined && !cfgAsked) { cfgAsked = true; send("get"); }
     return;
   }
@@ -1124,7 +1190,7 @@ async function readLoop() {
     try { writer.releaseLock(); } catch (e) {}
     try { await port.close(); } catch (e) {}
     writer = null; port = null; $("fw").textContent = ""; evLive = false; evRetries = 0; queue = [];
-    rtcSynced = false; cfgAsked = false; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
+    rtcSynced = false; cfgAsked = false; pending = null; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
     $("connect").textContent = "基板につなぐ";
     demo(true);
   }
@@ -1166,6 +1232,8 @@ $("iBright").onchange = () => { cmd("bright " + sliderToBright(+$("iBright").val
 $("iFade").onchange = () => { cmd("fade " + sliderToFade(+$("iFade").value), "残光の長さを変えました"); setTimeout(() => send("test"), 400); };
 $("tryLook").onclick = () => cmd("test", "試し点灯");
 $("tryRad").onclick = () => cmd("test rad", "放射線モードの短い光");
+const KEEP_JP = { "0": "keep-alive を切りました", "5 100": "keep-alive を入れました（5 秒ごとに 0.1 秒）", "1 1000": "keep-alive を流し続けます（約 115 mA）" };
+document.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => { cmd("keep " + b.dataset.keep, KEEP_JP[b.dataset.keep]); send("get"); });
 document.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => { cmd("watch " + b.dataset.watch, b.dataset.watch === "on" ? "見張りを入れました" : "見張りを切りました"); send("get"); });
 $("resume").onclick = () => { cmd("resume", "高圧を入れ直しました"); send("get"); };
 $("diagGo").onclick = () => { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } send("diag"); };
@@ -1213,11 +1281,11 @@ $("csv").onclick = () => {
     m[6] ? (m[5] / m[6]).toFixed(1) : "", m[7], m[8], m[9]].join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([[head, ...rows].join("\n") + "\n"], { type: "text/csv" }));
-  a.download = "stardust_" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.download = "stardust_" + (boardKey ? boardKey + "_" : "") + new Date().toISOString().slice(0, 10) + ".csv";
   a.click();
 };
 $("clear").onclick = () => {
-  if (!confirm("このブラウザに残した記録と星屑を消しますか？")) return;
+  if (!confirm(`このブラウザに残した${boardKey ? " " + boardKey + " の" : ""}記録と星屑を消しますか？（本体の中の記録は消えません）`)) return;
   minutes = []; stars = []; recent = []; persist(); updateHeroText(); updateStats(); renderCharts();
   $("logBody").innerHTML = '<tr><td colspan="8" class="empty">基板をつなぐと、ここに 1 行ずつ記録が並びます</td></tr>';
   $("feed").innerHTML = "";
