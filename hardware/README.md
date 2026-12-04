@@ -2,6 +2,8 @@
 
 星屑灯 v1 の回路と基板のまとめです。回路図は [schematic.pdf](schematic.pdf)（5 ページ）にあります。
 
+> **v2（販売している版）の回路図・ガーバー・BOM は [v2/](v2/) にあります。** このページは v1（電池でも動く試作の版）の説明です。
+
 <p align="center">
   <img src="images/pcb_top.png" width="49%" alt="基板の表面">
   <img src="images/pcb_bottom.png" width="49%" alt="基板の裏面（下から見た向き）">

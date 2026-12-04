@@ -115,7 +115,9 @@ SW1 を **PROG** にして書き込み、**RUN** に戻してから使います�
 
 ## 回路と基板
 
-[`hardware/`](hardware/) — 回路図（PDF）、基板の図、各部のしくみ、測った結果。
+[`hardware/v2/`](hardware/v2/) — v2（販売している版）の回路図（PDF）、ガーバー、BOM・部品の位置（JLCPCB の PCBA 用）、管の基板。
+
+[`hardware/`](hardware/) — v1 の回路図、基板の図、各部のしくみ、測った結果。
 
 ## 観測の記録
 
@@ -128,7 +130,8 @@ SW1 を **PROG** にして書き込み、**RUN** に戻してから使います�
 ```
 index.html              Web モニター（GitHub Pages）
 firmware/stardust/      ファームと変更履歴
-hardware/               回路図・基板の図・説明
+hardware/               回路図・基板の図・説明（v1）
+hardware/v2/            v2 の回路図・ガーバー・BOM・CPL
 research/               研究レポート（解析のコードと図）
 brand/                  ロゴ（SVG。文字もアウトライン化済み）とアイコン
 images/                 写真
