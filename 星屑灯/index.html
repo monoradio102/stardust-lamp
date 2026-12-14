@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星屑灯 モニター</title>
+</head>
+<body>
+<script>
+// 日本語の入口（https://monoradio102.github.io/stardust-lamp/星屑灯/）。一つ上の index.html を読んで、この URL のまま
+// 表示する。画像やスクリプトは <base> で一つ上から読む。中身は一つ上の 1 か所だけなので、ここは直さなくてよい。
+fetch("../index.html", { cache: "no-cache" })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(html => {
+    html = html.replace(/<head>/i, '<head><base href="../">');
+    document.open(); document.write(html); document.close();
+  })
+  .catch(() => { location.replace("../"); });
+</script>
+<noscript><a href="../">星屑灯 モニター</a></noscript>
+</body>
+</html>

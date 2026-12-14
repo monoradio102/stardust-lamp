@@ -104,7 +104,13 @@
 
   :root[data-theme="light"] .hero { background: #fff; --text: #111; --muted: #4a4a4d; --dim: #858589; --a: #2f5f8a; --b: #a3602a; --c: #111; }
   .fw { font-size: 12px; color: var(--dim); }
-  .theme { font-size: 12.5px; color: var(--muted); border: none; padding: 4px 0; letter-spacing: .12em; }
+  .theme-toggle { position: relative; width: 54px; height: 26px; border-radius: 13px; border: 1px solid var(--line); background: transparent; padding: 0; cursor: pointer; }
+  .theme-toggle::before { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text); opacity: .14; transition: left .2s; }
+  :root[data-theme="dark"] .theme-toggle::before { left: 30px; }
+  .theme-toggle svg { position: absolute; top: 5px; width: 14px; height: 14px; color: var(--dim); transition: color .2s; }
+  .theme-toggle .sun { left: 5px; } .theme-toggle .moon { right: 5px; }
+  :root[data-theme="light"] .theme-toggle .sun, :root[data-theme="dark"] .theme-toggle .moon { color: var(--text); }
   .theme:hover { color: var(--text); }
   .hero { position: relative; overflow: hidden; min-height: 0; background: #08090b; border: 1px solid var(--line);
           --text: #eeece8; --muted: #b0b0b5; --dim: #85868c; --a: #a9bccd; --b: #cfb79d; --c: #ffffff; color: var(--text); }
@@ -126,7 +132,15 @@
   .legend { display: flex; gap: 22px; font-size: 12.5px; color: var(--muted); }
   .legend span::before { content: ""; display: inline-block; width: 14px; height: 1px; margin-right: 8px; vertical-align: middle; }
   .legend .la::before { background: var(--a); } .legend .lb::before { background: var(--b); } .legend .lc::before { background: var(--c); }
+  body:not(.linked) .modes button { opacity: .35; pointer-events: none; }
   #demo { font-size: 12.5px; color: var(--dim); display: none; }
+  #hint { position: absolute; left: 0; right: 0; top: 18px; display: none; justify-content: center; pointer-events: none; }
+  #hint > div { pointer-events: auto; max-width: 560px; margin: 0 20px; padding: 12px 16px 12px 20px; border-radius: 14px;
+    display: flex; align-items: center; gap: 16px;
+    background: color-mix(in srgb, var(--bg) 86%, transparent); border: 1px solid var(--line); backdrop-filter: blur(3px);
+    font-size: 13.5px; line-height: 1.7; color: var(--text); }
+  #hint small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+  #hint button { flex: none; }
   @media (max-width: 760px) { .legend, .modebadge .desc { display: none; } }
 
   .side { display: flex; flex-direction: column; min-height: 0; }
@@ -150,6 +164,11 @@
   .pane h3 { font-size: 12.5px; font-weight: 400; letter-spacing: .12em; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 10px; }
   .pane h3 .seg { margin-left: auto; }
   .grow { flex: 1; min-height: 90px; position: relative; }
+  .pan canvas { cursor: grab; touch-action: pan-y; }   /* drag sideways to look back in time */
+  .pan.dragging canvas { cursor: grabbing; }
+  .viewAt { font-size: 12px; color: var(--dim); letter-spacing: 0; display: none; align-items: center; gap: 8px; }
+  .viewAt button { font-size: 12px; padding: 2px 10px; }
+  .past .viewAt { display: inline-flex; }
   .chartbox { position: relative; height: 150px; }
 
   #events { list-style: none; margin: 0; padding: 0; }
@@ -165,6 +184,34 @@
   .field button { padding: 5px 12px; font-size: 12.5px; }
   .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .note { font-size: 12px; color: var(--dim); line-height: 1.8; }
+  .pre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; margin-top: 12px; }
+  .pre-card { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 10px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, box-shadow .15s, opacity .15s; }
+  .pre-card:hover { border-color: var(--muted); }
+  .pre-card.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+  .pre-card.dragging { opacity: .35; }
+  .pre-card.over { border-style: dashed; border-color: var(--text); }
+  .pre-top { display: flex; align-items: center; gap: 4px; }
+  .pre-grip { cursor: grab; color: var(--dim); font-size: 13px; letter-spacing: -3px; padding: 2px 4px 2px 0; user-select: none; }
+  .pre-name { flex: 1; min-width: 0; border: none; border-bottom: 1px solid transparent; background: transparent; color: var(--text);
+    font: inherit; font-size: 15px; font-weight: 500; padding: 1px 0; text-align: left; }
+  .pre-name:hover { border-bottom-color: var(--line); }
+  .pre-name:focus { outline: none; border-bottom-color: var(--muted); }
+  .pre-x { border: none; background: none; color: var(--dim); font-size: 15px; line-height: 1; padding: 2px 4px; opacity: 0; }
+  .pre-card:hover .pre-x { opacity: 1; }
+  .pre-x:disabled { display: none; }
+  .pre-glow { height: 46px; display: flex; align-items: center; justify-content: center; }
+  .pre-glow i { width: 20px; height: 20px; border-radius: 50%; background: #dfeaff; box-shadow: 0 0 16px 7px rgba(120, 165, 255, .75); }
+  .pre-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .pre-badge { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: var(--text); color: var(--bg); }
+  .pre-card input[type=range] { width: 100%; margin: 0; }
+  .pre-at { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; cursor: default; white-space: nowrap; }
+  .pre-at input[type=checkbox] { margin: 0; }
+  .pre-at input[type=time] { border: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); padding: 0; width: 6.5em; text-align: left; }
+  .pre-at input[type=time]:disabled { color: var(--dim); }
+  .pre-add { border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--muted); min-height: 168px; font-size: 13px; }
+  .pre-add:hover { border-color: var(--muted); color: var(--text); }
+  .pre-at input[type=time] { cursor: pointer; }
   #msgs { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--muted); }
   #msgs li { padding: 2px 0; }
 
@@ -185,9 +232,9 @@
   <h1 class="brand"><svg class="logo" viewBox="603 44 571 482" fill="currentColor" aria-hidden="true"><path d="M 780.32,133.06 Q 779.00,139.00 779.00,141.64 L 779.00,147.00 L 782.35,147.67 Q 784.00,148.00 790.93,144.37 L 798.07,140.63 Q 805.00,137.00 807.64,136.34 L 813.00,135.00 L 815.01,128.30 Q 816.00,125.00 819.63,119.06 L 823.37,112.94 Q 827.00,107.00 830.30,103.70 L 833.70,100.30 Q 837.00,97.00 843.27,93.04 L 849.73,88.96 Q 856.00,85.00 862.60,83.02 L 869.40,80.98 Q 876.00,79.00 883.92,79.00 L 892.08,79.00 Q 900.00,79.00 904.95,80.32 L 910.05,81.68 Q 915.00,83.00 921.93,86.96 L 929.07,91.04 Q 936.00,95.00 941.94,101.60 L 948.06,108.40 Q 954.00,115.00 955.32,117.31 L 956.68,119.69 Q 958.00,122.00 959.32,126.29 L 962.00,135.00 L 970.04,137.01 Q 974.00,138.00 979.94,141.30 L 986.06,144.70 Q 992.00,148.00 993.32,147.67 L 996.00,147.00 L 995.33,137.62 Q 995.00,133.00 992.69,125.41 L 990.31,117.59 Q 988.00,110.00 986.02,106.04 L 983.98,101.96 Q 982.00,98.00 978.70,93.38 L 975.30,88.62 Q 972.00,84.00 967.05,79.05 L 961.95,73.95 Q 957.00,69.00 952.71,66.03 L 948.29,62.97 Q 944.00,60.00 938.72,57.36 L 933.28,54.64 Q 928.00,52.00 922.72,50.35 L 917.28,48.65 Q 912.00,47.00 905.07,46.01 L 897.93,44.99 Q 891.00,44.00 883.41,44.66 L 875.59,45.34 Q 868.00,46.00 861.07,47.98 L 853.93,50.02 Q 847.00,52.00 842.38,54.31 L 837.62,56.69 Q 833.00,59.00 827.39,62.96 L 821.61,67.04 Q 816.00,71.00 810.72,76.61 L 805.28,82.39 Q 800.00,88.00 797.03,92.62 L 793.97,97.38 Q 791.00,102.00 788.36,108.27 L 785.64,114.73 Q 783.00,121.00 781.68,126.94 Z"/><path d="M 726.66,207.35 Q 726.00,209.00 726.33,212.96 L 726.67,217.04 Q 727.00,221.00 728.98,222.65 L 731.02,224.35 Q 733.00,226.00 834.64,226.00 L 939.36,226.00 Q 1041.00,226.00 1042.32,225.34 L 1043.68,224.66 Q 1045.00,224.00 1045.99,222.35 L 1047.01,220.65 Q 1048.00,219.00 1047.67,214.38 L 1047.33,209.62 Q 1047.00,205.00 1036.77,196.42 L 1026.23,187.58 Q 1016.00,179.00 1010.72,175.37 L 1005.28,171.63 Q 1000.00,168.00 993.40,166.68 L 986.60,165.32 Q 980.00,164.00 978.02,163.01 L 975.98,161.99 Q 974.00,161.00 971.69,158.69 L 969.31,156.31 Q 967.00,154.00 964.36,153.01 L 961.64,151.99 Q 959.00,151.00 911.81,151.00 L 863.19,151.00 Q 816.00,151.00 813.36,151.99 L 810.64,153.01 Q 808.00,154.00 803.71,157.63 L 799.29,161.37 Q 795.00,165.00 791.04,165.33 L 786.96,165.67 Q 783.00,166.00 778.71,167.65 L 774.29,169.35 Q 770.00,171.00 756.14,181.89 L 741.86,193.11 Q 728.00,204.00 727.34,205.65 Z"/><path d="M 800.00,246.00 L 773.87,246.00 Q 761.00,246.00 760.01,246.99 L 758.99,248.01 Q 758.00,249.00 743.48,293.55 L 728.52,339.45 Q 714.00,384.00 713.67,387.63 L 713.33,391.37 Q 713.00,395.00 713.99,399.29 L 715.01,403.71 Q 716.00,408.00 716.66,408.66 L 717.34,409.34 Q 718.00,410.00 725.26,410.66 L 732.74,411.34 Q 740.00,412.00 747.92,411.67 L 764.00,411.00 L 761.32,403.63 Q 760.00,400.00 760.00,395.71 L 760.00,391.29 Q 760.00,387.00 774.19,343.11 L 788.81,297.89 Q 803.00,254.00 803.00,252.68 L 803.00,251.32 Q 803.00,250.00 802.01,248.68 Z"/><path d="M 976.00,246.00 L 973.99,248.68 Q 973.00,250.00 973.00,250.99 L 973.00,252.01 Q 973.00,253.00 985.21,291.28 L 1010.00,369.00 L 1012.01,369.67 Q 1013.00,370.00 1025.21,365.05 L 1037.79,359.95 Q 1050.00,355.00 1050.66,354.34 L 1051.34,353.66 Q 1052.00,353.00 1052.00,352.01 L 1052.00,350.99 Q 1052.00,350.00 1041.11,316.67 L 1029.89,282.33 Q 1019.00,249.00 1017.68,248.01 L 1016.32,246.99 Q 1015.00,246.00 1002.13,246.00 Z"/><path d="M 890.00,254.00 L 885.00,255.00 L 882.32,264.38 Q 881.00,269.00 878.36,274.94 L 875.64,281.06 Q 873.00,287.00 871.35,289.64 L 869.65,292.36 Q 868.00,295.00 864.37,298.63 L 860.63,302.37 Q 857.00,306.00 851.06,309.30 L 844.94,312.70 Q 839.00,316.00 832.40,317.98 L 825.60,320.02 Q 819.00,322.00 818.34,322.66 L 817.66,323.34 Q 817.00,324.00 817.00,325.32 L 817.00,328.00 L 836.43,334.70 Q 846.00,338.00 849.30,339.98 L 852.70,342.02 Q 856.00,344.00 858.97,346.64 L 862.03,349.36 Q 865.00,352.00 869.29,359.26 L 873.71,366.74 Q 878.00,374.00 879.98,380.60 L 882.02,387.40 Q 884.00,394.00 885.32,394.99 L 888.00,397.00 L 890.68,394.99 Q 892.00,394.00 894.31,386.41 L 896.69,378.59 Q 899.00,371.00 902.30,365.39 L 905.70,359.61 Q 909.00,354.00 913.95,349.71 L 919.05,345.29 Q 924.00,341.00 928.95,338.69 L 934.05,336.31 Q 939.00,334.00 944.94,332.35 L 951.06,330.65 Q 957.00,329.00 957.66,328.01 L 959.00,326.00 L 956.99,323.32 Q 956.00,322.00 952.04,321.01 L 947.96,319.99 Q 944.00,319.00 938.06,316.36 L 931.94,313.64 Q 926.00,311.00 923.03,309.02 L 919.97,306.98 Q 917.00,305.00 914.36,302.36 L 911.64,299.64 Q 909.00,297.00 905.37,290.73 L 901.63,284.27 Q 898.00,278.00 895.36,270.08 Z"/><path d="M 1173.67,318.26 Q 1174.00,311.00 1171.03,304.40 L 1167.97,297.60 Q 1165.00,291.00 1160.05,286.38 L 1154.95,281.62 Q 1150.00,277.00 1144.39,274.03 L 1138.61,270.97 Q 1133.00,268.00 1121.12,265.03 L 1108.88,261.97 Q 1097.00,259.00 1090.73,258.34 L 1084.27,257.66 Q 1078.00,257.00 1067.11,257.00 L 1045.00,257.00 L 1043.00,260.00 L 1049.00,279.00 L 1067.09,281.68 Q 1076.00,283.00 1083.59,285.97 L 1091.41,289.03 Q 1099.00,292.00 1103.29,295.63 L 1107.71,299.37 Q 1112.00,303.00 1113.32,305.97 L 1114.68,309.03 Q 1116.00,312.00 1116.33,314.64 L 1116.67,317.36 Q 1117.00,320.00 1115.02,324.95 L 1112.98,330.05 Q 1111.00,335.00 1105.39,340.61 L 1099.61,346.39 Q 1094.00,352.00 1086.08,356.95 L 1077.92,362.05 Q 1070.00,367.00 1056.47,372.94 L 1042.53,379.06 Q 1029.00,385.00 1014.81,389.62 L 1000.19,394.38 Q 986.00,399.00 972.14,402.63 L 957.86,406.37 Q 944.00,410.00 931.79,412.64 L 919.21,415.36 Q 907.00,418.00 888.52,420.97 L 869.48,424.03 Q 851.00,427.00 833.18,428.65 L 814.82,430.35 Q 797.00,432.00 778.52,432.00 L 759.48,432.00 Q 741.00,432.00 731.43,431.01 L 721.57,429.99 Q 712.00,429.00 706.06,427.68 L 699.94,426.32 Q 694.00,425.00 688.72,422.69 L 683.28,420.31 Q 678.00,418.00 675.03,415.03 L 671.97,411.97 Q 669.00,409.00 668.34,407.35 L 667.66,405.65 Q 667.00,404.00 667.00,400.70 L 667.00,397.30 Q 667.00,394.00 668.98,390.04 L 671.02,385.96 Q 673.00,382.00 676.96,378.04 L 681.04,373.96 Q 685.00,370.00 690.94,366.04 L 697.06,361.96 Q 703.00,358.00 705.31,350.74 L 707.69,343.26 Q 710.00,336.00 710.00,335.01 L 710.00,333.00 L 708.66,332.33 Q 708.00,332.00 699.09,335.30 L 689.91,338.70 Q 681.00,342.00 674.07,345.30 L 666.93,348.70 Q 660.00,352.00 649.77,358.60 L 639.23,365.40 Q 629.00,372.00 624.38,376.62 L 619.62,381.38 Q 615.00,386.00 613.02,388.97 L 610.98,392.03 Q 609.00,395.00 607.35,398.96 L 605.65,403.04 Q 604.00,407.00 603.67,410.96 L 603.33,415.04 Q 603.00,419.00 603.66,421.64 L 604.34,424.36 Q 605.00,427.00 606.65,429.97 L 608.35,433.03 Q 610.00,436.00 611.65,437.98 L 613.35,440.02 Q 615.00,442.00 618.63,444.64 L 622.37,447.36 Q 626.00,450.00 633.59,453.30 L 641.41,456.70 Q 649.00,460.00 662.20,462.64 L 675.80,465.36 Q 689.00,468.00 704.51,468.99 L 720.49,470.01 Q 736.00,471.00 757.45,470.34 L 779.55,469.66 Q 801.00,469.00 817.50,467.35 L 834.50,465.65 Q 851.00,464.00 874.10,460.37 L 897.90,456.63 Q 921.00,453.00 937.83,449.37 L 955.17,445.63 Q 972.00,442.00 988.83,437.38 L 1006.17,432.62 Q 1023.00,428.00 1040.82,421.73 L 1059.18,415.27 Q 1077.00,409.00 1089.54,403.06 L 1102.46,396.94 Q 1115.00,391.00 1124.57,384.73 L 1134.43,378.27 Q 1144.00,372.00 1150.27,365.73 L 1156.73,359.27 Q 1163.00,353.00 1166.30,346.40 L 1169.70,339.60 Q 1173.00,333.00 1173.33,325.74 Z"/><path d="M 1050.00,510.63 Q 1050.00,507.00 1040.76,492.48 L 1031.24,477.52 Q 1022.00,463.00 1019.69,460.69 L 1017.31,458.31 Q 1015.00,456.00 1013.35,455.34 L 1011.65,454.66 Q 1010.00,454.00 992.84,458.62 L 975.16,463.38 Q 958.00,468.00 936.22,471.96 L 913.78,476.04 Q 892.00,480.00 866.26,482.97 L 839.74,486.03 Q 814.00,489.00 793.54,489.66 L 752.00,491.00 L 745.30,500.38 Q 742.00,505.00 741.67,508.96 L 741.33,513.04 Q 741.00,517.00 741.33,517.99 L 741.67,519.01 Q 742.00,520.00 744.31,521.98 L 746.69,524.02 Q 749.00,526.00 845.69,526.00 L 945.31,526.00 Q 1042.00,526.00 1043.32,525.34 L 1044.68,524.66 Q 1046.00,524.00 1047.32,522.02 L 1048.68,519.98 Q 1050.00,518.00 1050.00,514.37 Z"/></svg><span>星屑灯</span></h1>
   <span id="conn" class="pill">未接続</span>
   <span id="fw" class="fw mono"></span>
-  <button id="theme" class="theme" title="白黒を反転">反転</button>
+  <button id="theme" class="theme-toggle" role="switch" aria-label="ライト / ダーク" title="ライト / ダークを切り替え"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   <span class="spacer"></span>
-  <div class="seg modes" title="光り方">
+  <div class="seg modes" title="光り方（基板につなぐと切り替えられます）">
     <button data-mode="cosmic">宇宙線</button><button data-mode="rad">放射線</button>
   </div>
   <button id="connect" class="primary">基板につなぐ</button>
@@ -203,13 +250,14 @@
     <div class="bl">
       <div id="demo">デモ表示 — 基板をつなぐと、実際の反応が映ります</div>
     </div>
+    <div id="hint"><div><span>星屑灯を USB ケーブルでパソコンにつないで、「基板につなぐ」を押してください<small>出てくる一覧から「USB Serial」を選びます。下の管の光はデモです</small></span><button id="hintConnect" class="primary">基板につなぐ</button></div></div>
   </div>
   <div class="stats kpi">
       <div class="stat"><div class="k">宇宙線</div><div class="v" id="sC">—<small>/時</small></div><div class="s" id="sCs">2 本同時、直近 1 時間</div></div>
       <div class="stat"><div class="k">管 A</div><div class="v" id="sA" style="color:var(--a)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">管 B</div><div class="v" id="sB" style="color:var(--b)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">高圧</div><div class="v" id="sHV">—<small>V</small></div><div class="s" id="sHVs">目標 —</div></div>
-      <div class="stat"><div class="k" id="sBatK">電池</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
+      <div class="stat"><div class="k" id="sBatK">線量の目安</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
       <div class="stat"><div class="k">偶然の一致</div><div class="v" id="sD">—<small>回</small></div><div class="s">1 ms ずらした同時（今日）</div></div>
     </div>
   </div>
@@ -217,23 +265,23 @@
   <div class="side">
     <div class="tabs">
       <div class="tabbar">
-        <button data-tab="rec" class="on">記録</button>
-        <button data-tab="stars">時刻</button>
-        <button data-tab="power">電源</button>
+        <button data-tab="rec" class="on">観測</button>
         <button data-tab="baro" id="tabBaro" style="display:none">気圧</button>
         <span class="sep"></span>
         <button data-tab="set">設定</button>
-        <button data-tab="board" id="tabBoard" style="display:none">本体の記録</button>
+        <button data-tab="board" id="tabBoard" style="display:none">記録</button>
         <button data-tab="diag">診断</button>
-        <button data-tab="exp">実験</button>
+        <button data-tab="exp">調整</button>
+        <button data-tab="power">電源</button>
         <button data-tab="log">ログ</button>
       </div>
 
       <div class="pane on" id="tab-rec">
-        <h3>宇宙線の数<div class="seg" id="range"><button data-h="0.1667" class="on">10 分</button><button data-h="3">3 時間</button><button data-h="24">24 時間</button><button data-h="168">7 日</button></div></h3>
-        <div class="grow"><canvas id="cChart"></canvas></div>
+        <h3>宇宙線の数<span class="viewAt"></span><div class="seg" id="range" style="margin-left:auto"><button data-h="0.5" class="on">30 分</button><button data-h="3">3 時間</button><button data-h="24">24 時間</button><button data-h="168">7 日</button></div></h3>
+        <div class="grow pan"><canvas id="cChart"></canvas></div>
         <h3>管ごとの数（毎分に換算）<span id="abNote" style="margin-left:auto;color:var(--dim)"></span></h3>
-        <div class="grow"><canvas id="abChart"></canvas></div>
+        <div class="grow pan"><canvas id="abChart"></canvas></div>
+        <div class="v2only row-btns" style="margin-top:10px"><button id="syncGo">直近 7 日間の記録を読み出して反映する</button><span class="note">パソコンにつないでいなかった間の記録を本体から読んで、グラフに足します。長いと数十秒かかり、その間はほかのボタンが効きません</span></div>
       </div>
 
       <div class="pane" id="tab-stars">
@@ -242,33 +290,35 @@
       </div>
 
       <div class="pane" id="tab-baro">
-        <h3>気圧<span id="baroNow" style="margin-left:auto;color:var(--dim)"></span></h3>
-        <div class="grow"><canvas id="baroChart"></canvas></div>
+        <h3>気圧<span class="viewAt" style="margin-left:auto"></span><span id="baroNow" style="margin-left:auto;color:var(--dim)"></span></h3>
+        <div class="grow pan"><canvas id="baroChart"></canvas></div>
         <h3>宇宙線の数（1 時間あたりに換算）</h3>
-        <div class="grow"><canvas id="baroCChart"></canvas></div>
+        <div class="grow pan"><canvas id="baroCChart"></canvas></div>
         <div class="note">気圧が高いと、宇宙線が通り抜ける空気が増えて、少し減ります（1 hPa あたり 0.15〜0.2% ほど）。何日も記録すると見えてきます。気圧は本体の中で測っています。</div>
       </div>
 
       <div class="pane" id="tab-power">
-        <h3 id="pwTitle">高圧と電池</h3>
-        <div class="grow"><canvas id="pwChart"></canvas></div>
+        <h3><span id="pwTitle">高圧と電池</span><span class="viewAt" style="margin-left:auto"></span></h3>
+        <div class="grow pan"><canvas id="pwChart"></canvas></div>
         <div class="note" id="pwNote">高圧は管にかけている電圧（目標 360 V 前後）。電池は単三・単四 2 本で約 3 V、2.2 V を切ったら交換の目安です。USB だけでつないでいるときは電池の線は出ません。</div>
       </div>
 
       <div class="pane" id="tab-set">
-        <div class="v2only field"><label>明るさ<small>右ほど明るい</small></label><input id="iBright" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryLook">試し点灯</button></div>
-        <div class="v2only field"><label>残光の長さ<small>右ほど長く、ゆっくり消える</small></label><input id="iFade" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><button id="tryRad" title="放射線モードの短い光">短い光</button></div>
+        <div class="row-btns"><button id="hvOff">高圧を止める</button><button id="defaults">デフォルトに戻す</button></div>
+        <div class="note" style="padding-bottom:6px;border-bottom:1px solid var(--line)">「反映」や切り替えのボタンを押すと、その場で本体に保存され、次に電源を入れたときもその設定で動きます。プリセットも、変えたらすぐ保存されます。高圧を止めている間は保存せず、再開したときにまとめて保存します。<br>デフォルト: <span id="defText"></span></div>
+        <div class="v2only field"><label>明るさのプリセット<small>使用中のプリセットは、本体の背面のボタン（左から順に切り替わります。1 秒の長押しで宇宙線 / 放射線）か、時刻で切り替わります。カードを押すと、そのプリセットに切り替わって、その明るさで 1 回光ります。⋮⋮ をつかむと並べ替えられます</small></label>
+          <div id="presets" class="pre-grid" style="flex-basis:100%"></div>
+          <div class="note" id="preNote" style="flex-basis:100%"></div></div>
+        <div class="v2only field"><label>残光の長さ<small>光ってから見えなくなるまでの秒数（明るい部屋での目安。暗い部屋ではもう少し長く見えます）。どのプリセットもこの長さに合わせますが、暗いプリセットは届かないことがあり、カードに実際の秒数が出ます</small></label><input id="iGlow" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><span class="unit" id="glowSec" style="min-width:4em"></span><button id="tryLook">試し点灯</button></div>
+        <div class="v2only field"><label>明るさをそろえる<small>入: 宇宙線を検知したら、必ずコンデンサが満タンになるようマイコンで補正します。いつも同じ明るさ・長さで光らせられます。切: 回路だけで、アナログのまま光らせます。十分に充電されない場合、暗めで、重なり方で少しばらつきます（暗いプリセットでは見えにくいことも）</small></label><div class="seg" id="fillSeg"><button data-fill="on">入</button><button data-fill="off">切</button></div></div>
         <div class="field set"><label>高圧<small>管にかける電圧（0 で停止）</small></label><input id="iHv" type="number" min="0" max="450" step="5"><span class="unit">V</span><button data-set="hv">反映</button></div>
         <div class="field set"><label>同時の幅<small>2 本の反応をひとつとみなす時間（記録の C を数える幅。ふだんは 100 µs）</small></label><input id="iWin" type="number" min="5" max="5000" step="5"><span class="unit">µs</span><button data-set="win">反映</button></div>
         <div class="field set"><label>不感時間<small>同じ管のパルスをこの間は数えない（0 で全部）</small></label><input id="iDead" type="number" min="0" max="5000" step="10"><span class="unit">µs</span><button data-set="dead">反映</button></div>
-        <div class="field set"><label>放射線モードで光る長さ</label><input id="iFlash" type="number" min="0" max="200" step="5"><span class="unit">ms</span><button data-set="flash">反映</button></div>
         <div class="field set"><label>高圧のオン時間<small id="hvonUnit">×50 ns。0 で連続駆動</small></label><input id="iHvon" type="number" min="0" max="300" step="10"><span class="unit"></span><button data-set="hvon">反映</button></div>
         <div class="field set"><label>ログの間隔</label><input id="iLog" type="number" min="1" max="3600" step="1"><span class="unit">秒</span><button data-set="log">反映</button></div>
         <div class="v2only field set"><label>線量の係数<small>µSv/h ÷ CPM。近くのモニタリングポストと晴れた日の平均どうしで合わせる</small></label><input id="iDose" type="number" min="0.0001" max="0.1" step="0.0001" style="width:88px"><span class="unit"></span><button data-set="dose">反映</button></div>
         <div class="v2only field"><label>モバイルバッテリー用の keep-alive<small>ときどき電流を流して、バッテリーが「使われていない」と切ってしまうのを防ぎます。低電流モードのあるバッテリー（Anker など）なら「切」のまま、そのモードで使うのがいちばん長くもちます</small></label><div class="seg" id="keepSeg"><button data-keep="0">切</button><button data-keep="5 100">入</button><button data-keep="1 1000" title="約 115 mA を流し続けます。低電流モードのないバッテリー向け。電池の減りが 10 倍ほど早くなります">流し続ける</button></div></div>
         <div class="v2only field"><label>管の見張り<small>管が数えなくなったら高圧を止めて、点滅で知らせる</small></label><div class="seg" id="watchSeg"><button data-watch="on">入</button><button data-watch="off">切</button></div></div>
-        <div class="row-btns"><button id="save" class="primary">基板に保存</button><button id="hvOff">高圧を止める</button><button id="kick">LED を光らせてみる</button></div>
-        <div class="note">「基板に保存」を押すと、次に電源を入れたときもこの設定で動きます。</div>
       </div>
 
       <div class="pane" id="tab-board">
@@ -287,7 +337,7 @@
         <h3 style="margin-top:10px">異常の記録</h3>
         <ul id="faults" class="mono" style="list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--muted)"></ul>
         <div class="row-btns" style="margin-top:8px"><button id="copyDiag" class="primary">サポート用の情報をコピー</button></div>
-        <div class="note">うまく光らないときは、このボタンでコピーした文字と、底面の番号が写った写真を送ってください。管・高圧・配線のどこがおかしいかを、こちらで確かめます。</div>
+        <div class="note">うまく光らないときは、このボタンでコピーした文字を送ってください。管・高圧・配線のどこがおかしいかを、こちらで確かめます。</div>
       </div>
 
       <div class="pane" id="tab-exp">
@@ -317,10 +367,10 @@
       <div class="head"><span class="label">記録データ</span><span class="sub" id="logSub">10 秒ごと</span>
         <span style="flex:1"></span>
         <button id="csv" class="link" title="1 分ごとにまとめた記録（14 日分）を CSV で保存">CSV</button>
-        <button id="wake" class="link" title="画面を消さない。一晩記録するときは、ページを開いたままこれを押しておく">画面 ON</button>
+        <button id="wake" class="link" title="一晩記録するときは、ページを開いたままこれを押しておく">画面をスリープさせない</button>
         <button id="clear" class="link" title="記録はこのブラウザにだけ残っています。どこにも送られません">消去</button></div>
       <div class="scroll"><table class="log mono">
-        <thead><tr><th>時刻</th><th>高圧 V</th><th>駆動 %</th><th>A</th><th>B</th><th>C</th><th>D</th><th id="thBat">電池 V</th></tr></thead>
+        <thead><tr><th>時刻</th><th>高圧 V</th><th>駆動 %</th><th>A</th><th>B</th><th>C</th><th>D</th><th id="thBat">USB V</th></tr></thead>
         <tbody id="logBody"><tr><td colspan="8" class="empty">基板をつなぐと、ここに 1 行ずつ記録が並びます</td></tr></tbody>
       </table></div>
     </div>
@@ -415,12 +465,19 @@ function resize() {
   bg = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H,
     r: Math.random() ** 3 * .8 + .3, a: Math.random() * .22 + .05, p: Math.random() * 6.28, s: .2 + Math.random() * .5 }));
 }
-new ResizeObserver(resize).observe(sky);
+function placeHint() {
+  const shown = $("hint").style.display === "flex";
+  hintH = shown ? $("hint").offsetHeight + 22 : 0;
+  if (shown) $("hint").style.top = Math.max(8, geom().yA - hintH) + "px";
+}
+new ResizeObserver(() => { resize(); placeHint(); }).observe(sky);
 resize();
 
+let hintH = 0;   // room for the "connect" hint just above tube A; the hint and the tubes are centred together
 function geom() {
-  const tw = Math.min(430, W * .62), th = Math.max(30, Math.min(56, H * .15)), gap = th * .8;
-  const cx = W / 2, cy = H / 2;
+  const h = H - hintH;
+  const tw = Math.min(430, W * .62), th = Math.max(30, Math.min(56, h * .15)), gap = th * .8;
+  const cx = W / 2, cy = (H + hintH) / 2;
   return { tw, th, gap, x0: cx - tw / 2, yA: cy - gap / 2 - th, yB: cy + gap / 2, cx, cy };
 }
 // a star's place in the sky comes from its time, so the same night looks the same after a reload
@@ -593,6 +650,9 @@ function onEvent(kind, t) {
 let demoTimer = null;
 function demo(on) {
   $("demo").style.display = on ? "block" : "none";
+  $("hint").style.display = on && "serial" in navigator ? "flex" : "none";
+  if ($("hint").style.display === "flex") $("demo").style.display = "none";   // the hint already says it is a demo
+  placeHint();
   clearInterval(demoTimer);
   if (!on) return;
   demoTimer = setInterval(() => {
@@ -628,11 +688,12 @@ function updateStats() {
   else { setV("sC", sum(rh, "C"), "回"); $("sCs").textContent = s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : "2 本同時、直近 1 時間"; }
   const m0 = midnight();
   setV("sD", minutes.filter(m => m[0] >= m0).reduce((s, m) => s + m[4], 0), "回");
-  if (isV2()) {  // rough dose: 10-min mean CPM per tube x the board's factor (not a measuring instrument)
+  if (isV2()) {  // rough dose: mean CPM per tube x the board's factor (not a measuring instrument)
+    // shown after 3 min (about 100 counts, ±10 %); the average then grows to the last 10 min
     const f = status.dose || 0.0066;
-    if (s10 >= 600) setV("sBat", ((sum(r10, "A") + sum(r10, "B")) / 2 * 60 / s10 * f).toFixed(3), "µSv/h");
+    if (s10 >= 180) setV("sBat", ((sum(r10, "A") + sum(r10, "B")) / 2 * 60 / s10 * f).toFixed(3), "µSv/h");
     else setV("sBat", "—", "µSv/h");
-    $("sBats").textContent = s10 >= 600 ? "目安（測定器ではない）" : "集計中（10 分の平均）";
+    $("sBats").textContent = s10 >= 600 ? "目安（直近 10 分の平均）" : s10 >= 180 ? `目安（${Math.floor(s10 / 60)} 分の平均）` : "集計中（3 分ほど）";
   }
 }
 let toastTimer = null;
@@ -642,31 +703,76 @@ function toast(text) {
 }
 const MODE_INFO = {
   cosmic: ["宇宙線", "2 本同時のときだけ、ふわっと光る"],
-  rad: ["放射線", "1 本の反応ごとに、短く光る"],
+  rad: ["放射線", "1 本の反応ごとに光る（残光は宇宙線と同じ）"],
   digital: ["デジタル", "マイコンが同時を判定して光る"] };
 function setV(id, v, unit) { $(id).innerHTML = `${v}<small>${unit}</small>`; }
 const isV2 = () => !!status.fw && status.fw.startsWith("2.");
-// Brightness and afterglow. The board takes both as PWM duty x 256 (0-65280) and dithers the fraction, so the duty
-// D below is continuous (0-255).
-// Brightness: D puts R84 (10 k) across the 1 M of the 4.7 M / 1 M divider; the LED current goes as
-// bottom / (4.7 M + bottom) with bottom = 1 M || (R84 / D): 17 mA at D = 0, about 0.2 mA at D = 255. The slider is
-// on a log scale of the current (how the eye sees brightness): s = 0..100 -> fraction fmin^(1 - s/100).
-const BR_TOP = 4.7e6, BR_BOT = 1e6, BR_PAR = 10e3, BR_REF = BR_BOT / (BR_TOP + BR_BOT);
-function brFrac(d) { const bot = d > 0 ? 1 / (1 / BR_BOT + (d / 255) / BR_PAR) : BR_BOT; return (bot / (BR_TOP + bot)) / BR_REF; }
-const BR_FMIN = brFrac(255);
-function brDuty(f) { const g = f * BR_REF, bot = g * BR_TOP / (1 - g); return Math.min(255, Math.max(0, 255 * BR_PAR * (1 / bot - 1 / BR_BOT))); }
-const sliderToBright = sv => Math.round(brDuty(BR_FMIN ** (1 - sv / 100)) * 256);
-const brightToSlider = v => Math.round(100 * (1 - Math.log(brFrac(v / 256)) / Math.log(BR_FMIN)));
-// Afterglow: D puts R78 (47 k) across the 2.2 uF glow capacitor, next to the 5.7 M of the divider:
-// tau = 2.2 uF x (5.7 M || R78 / D), 12.5 s at D = 0 and 0.1 s at D = 255. What one sees is how long the glow stays
-// visible, which grows much slower than tau (the last part is too faint), so the slider is on the square root of tau:
-// the middle is about 3.7 s.
-const FD_C = 2.2e-6, FD_DIV = 5.7e6, FD_PAR = 47e3;
-const fadeTau = d => FD_C * (d > 0 ? 1 / (1 / FD_DIV + (d / 255) / FD_PAR) : FD_DIV);
-const FD_MIN = fadeTau(255), FD_MAX = fadeTau(0);
-function fdDuty(tau) { return Math.min(255, Math.max(0, 255 * FD_PAR * (FD_C / tau - 1 / FD_DIV))); }
-const sliderToFade = sv => { const r = Math.sqrt(FD_MIN) + (Math.sqrt(FD_MAX) - Math.sqrt(FD_MIN)) * sv / 100; return Math.round(fdDuty(r * r) * 256); };
-const fadeToSlider = v => Math.round(100 * (Math.sqrt(fadeTau(v / 256)) - Math.sqrt(FD_MIN)) / (Math.sqrt(FD_MAX) - Math.sqrt(FD_MIN)));
+// brightness presets and the live view's log interval (see the presets section below)
+let presets = [], preRx = [], preCur = 0, preWant = null, glowT = null, keepLog = null, boardLabel = "";
+let lastHv = 380;
+try { lastHv = +localStorage.getItem("stardust.lastHv") || 380; } catch (e) {}
+// Brightness and afterglow: the board takes both as PWM duty x 256 (0-65280) and dithers the fraction.
+// Afterglow in seconds, the same for every preset (2.5.0), from the LED current measured on HK-001 with the AD3
+// across R77 (2026-12-15, tools/ad3/led_decay.py, design/stardust_v2_bringup.md "残光の実測").
+// After a flash the LED current goes as a (e^(-t / tau) - c), clipped at 0:
+//   - tau = tau0(fade) x r(bright). While BRIGHT is switching (0 < bright < 65280) the glow dies about 2.2 times
+//     faster (r about 0.46), and a PWM'd FADE is much faster than its 47 k alone (both look like the MOSFETs'
+//     output capacitance switched at 31 kHz); so both come from tables, not from the resistor values.
+//   - c: the current stops at about a fifth of its start while BRIGHT is switching (the glow just ends).
+// The glow looks gone below GLOW_TH_MA (a lit room: HK-001's day preset, fade 4229, went out to the eye at 3.5 s).
+// In a dark room it shows for longer. Tables interpolate: 1 / tau and c linearly, the current on a log scale.
+const GLOW_TH_MA = 0.25;
+const BR_T = [   // bright, peak LED mA, r, c   (measured at fade 4229; r checked at fade 0..30000)
+  [0, 17.75, 1, 0], [30, 14.5, .89, .013], [60, 13.0, .78, .027], [120, 9.4, .61, .051], [180, 7.6, .49, .074],
+  [250, 5.6, .34, .06], [500, 4.4, .45, .21], [1000, 3.4, .46, .21], [2000, 2.32, .47, .21], [3000, 1.78, .47, .21],
+  [5000, 1.23, .46, .21], [8000, .82, .46, .21], [12000, .60, .45, .21], [20000, .37, .43, .21], [30000, .25, .45, .21],
+  [45000, .17, .45, .21]];
+const BR_MAX = 45000;   // dimmer than this the current rises again (the PWM's last step is a plain level)
+const FD_T = [   // fade, tau0 (s) at bright 0, c at bright 0 (the tail ends a little early with long fades)
+  [0, 8.73, .0126], [300, 2.35, .0476], [700, 2.04, .035], [1273, 1.70, .0269], [2500, 1.25, .0162], [4229, .92, .0089],
+  [8000, .59, .0022], [15000, .36, 0], [30000, .20, 0], [65280, .118, 0]];
+function lerpT(t, x, col, fn = v => v, inv = v => v) {
+  if (x <= t[0][0]) return t[0][col];
+  for (let k = 1; k < t.length; k++) if (x <= t[k][0]) {
+    const u = (x - t[k - 1][0]) / (t[k][0] - t[k - 1][0]);
+    return inv(fn(t[k - 1][col]) + u * (fn(t[k][col]) - fn(t[k - 1][col])));
+  }
+  return t[t.length - 1][col];
+}
+const ledMa = bright => lerpT(BR_T, Math.min(bright, BR_MAX), 1, Math.log, Math.exp);
+const tau0 = fade => lerpT(FD_T, fade, 1, v => 1 / v, v => 1 / v);
+function glowTime(bright, fade) {
+  bright = Math.min(bright, BR_MAX);
+  const i0 = ledMa(bright), r = lerpT(BR_T, bright, 2);
+  const c = Math.max(lerpT(BR_T, bright, 3), lerpT(FD_T, fade, 2) * Math.max(0, 1 - bright / 500));
+  const x = GLOW_TH_MA * (1 - c) / i0 + c;
+  return x >= 1 ? 0 : tau0(fade) * r * Math.log(1 / x);
+}
+function fadeFor(bright, secs) {
+  let lo = 0, hi = 65280;
+  if (glowTime(bright, lo) <= secs) return lo;
+  if (glowTime(bright, hi) >= secs) return hi;
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (glowTime(bright, m) > secs) lo = m; else hi = m; }
+  return Math.round((lo + hi) / 2);
+}
+// Brightness slider (right = brighter): a log scale of the measured peak current, 0.17 mA (BR_MAX) .. 17.75 mA (0).
+const BR_LMAX = Math.log(ledMa(0)), BR_LMIN = Math.log(ledMa(BR_MAX));
+function sliderToBright(sv) {
+  const want = BR_LMIN + (BR_LMAX - BR_LMIN) * sv / 100;
+  let lo = 0, hi = BR_MAX;
+  if (sv >= 100) return 0;
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (Math.log(ledMa(m)) > want) lo = m; else hi = m; }
+  return Math.round((lo + hi) / 2);
+}
+const brightToSlider = v => Math.round(100 * (Math.log(ledMa(v)) - BR_LMIN) / (BR_LMAX - BR_LMIN));
+// what a card says: brightness and how long the glow shows (in a lit room)
+function lookText(bright, fade) {
+  const t = glowTime(bright, fade);
+  return `明るさ ${brightToSlider(bright)}・` + (t < 0.3 ? "明るい部屋では見えにくい" : `${t.toFixed(1)} 秒`);
+}
+const GLOW_MIN = 0.5, GLOW_MAX = 30;   // slider ends, seconds (log scale)
+const sliderToGlow = sv => GLOW_MIN * (GLOW_MAX / GLOW_MIN) ** (sv / 100);
+const glowToSlider = t => Math.round(100 * Math.log(t / GLOW_MIN) / Math.log(GLOW_MAX / GLOW_MIN));
 const FAULT_JP = {
   1: "管 A（上の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
   2: "管 B（下の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
@@ -678,8 +784,9 @@ function applyVersion() {
   document.body.classList.toggle("v2", v2);
   $("tabBoard").style.display = v2 ? "" : "none";
   $("tabBaro").style.display = v2 ? "" : "none";
-  $("sBatK").textContent = v2 ? "線量の目安" : "電池";
-  $("thBat").textContent = v2 ? "USB V" : "電池 V";
+  const v1 = status.fw && !v2;   // before connecting, label as v2 (the one people have)
+  $("sBatK").textContent = v1 ? "電池" : "線量の目安";
+  $("thBat").textContent = v1 ? "電池 V" : "USB V";
   $("hvonUnit").textContent = v2 ? "×125 ns。0 で連続駆動" : "×50 ns。0 で連続駆動";
   $("iHvon").max = v2 ? 120 : 300;
   $("pwTitle").textContent = v2 ? "高圧と USB の電圧" : "高圧と電池";
@@ -713,12 +820,13 @@ function showStatus() {
 }
 function fillInputs() {  // put the board's values into the boxes, unless the person is typing in one
   const set = (id, v) => { if (v !== undefined && document.activeElement !== $(id)) $(id).value = v; };
-  set("iHv", status.hv_target); set("iWin", status.win_us); set("iDead", status.dead_us); set("iFlash", status.flash_ms);
+  set("iHv", status.hv_target); set("iWin", status.win_us); set("iDead", status.dead_us);
   set("iHvon", status.burst !== undefined ? status.burst : 0); set("iLog", status.log_s);
-  if (status.bright !== undefined) set("iBright", brightToSlider(status.bright));
-  if (status.fade !== undefined) set("iFade", fadeToSlider(status.fade));
+  if (status.hv_target > 0) { lastHv = status.hv_target; try { localStorage.setItem("stardust.lastHv", lastHv); } catch (e) {} }
+  $("hvOff").textContent = status.hv_target === 0 ? `高圧を再開（${lastHv} V）` : "高圧を止める";
   set("iDose", status.dose);
   document.querySelectorAll("[data-watch]").forEach(b => b.classList.toggle("on", status.watch !== undefined && (b.dataset.watch === "on") === !!status.watch));
+  document.querySelectorAll("[data-fill]").forEach(b => b.classList.toggle("on", status.fill !== undefined && (b.dataset.fill === "on") === status.fill));
   if (status.keep !== undefined) {  // "S/MS": off when S is 0, always on when MS reaches the interval
     const [ks, km] = status.keep.split("/").map(Number);
     const k = !ks ? "0" : km >= ks * 1000 ? "1 1000" : "5 100";
@@ -738,13 +846,15 @@ const THEMES = {
   light: { tick: "#5a5a5e", grid: "rgba(0,0,0,.07)", legend: "#4a4a4d", bar: "rgba(17,17,17,.85)", bar2: "rgba(17,17,17,.15)",
            a: "#2f5f8a", b: "#a3602a", hv: "#111111", bat: "#2e7d32" } };
 
-let rangeH = 1 / 6;
+let rangeH = 0.5;
+// The charts show rangeH hours up to viewEnd (null: up to now, following it). Dragging a chart sideways moves viewEnd.
+let viewEnd = null;
+function viewWindow() { const now = Date.now() / 1000, to = viewEnd === null ? now : viewEnd; return { now, to, from: to - rangeH * 3600 }; }
 const xAxis = () => ({ type: "linear", grid, border, ticks: { maxTicksLimit: 7, callback: v => rangeH > 24 ? fmtDHM(v) : rangeH < 1 ? fmtHMS(v) : fmtHM(v) } });
 const legend = { align: "end", labels: { boxWidth: 14, boxHeight: 2, color: "#b0b0b5", padding: 10 } };
 const cChart = new Chart($("cChart"), { type: "bar",
   data: { datasets: [
-    { label: "2 本同時（宇宙線）", backgroundColor: "rgba(232,230,225,.75)", borderRadius: 0, barPercentage: .5, categoryPercentage: 1, data: [] },
-    { label: "1 ms ずらした同時（偶然の目安）", backgroundColor: "rgba(232,230,225,.18)", borderRadius: 0, barPercentage: .5, categoryPercentage: 1, data: [] } ] },
+    { label: "2 本同時（宇宙線）", backgroundColor: "rgba(232,230,225,.75)", borderRadius: 0, barPercentage: .5, categoryPercentage: 1, data: [] } ] },
   options: { animation: false, maintainAspectRatio: false, parsing: false,
     scales: { x: { ...xAxis(), offset: true }, y: { beginAtZero: true, grid, border, ticks: { precision: 0 } } },
     plugins: { legend } } });
@@ -772,9 +882,10 @@ const baroCChart = new Chart($("baroCChart"), { type: "bar",
   options: { animation: false, maintainAspectRatio: false, parsing: false,
     scales: { x: { ...xAxis(), offset: true }, y: { beginAtZero: true, grid, border } }, plugins: { legend: { display: false } } } });
 // pressure from the minutes (live: the page asks the board once a minute; earlier: the board's own record)
-function renderBaro(now, from) {
-  const ms = minutes.filter(m => m[0] >= from && m[10] > 0);
-  const pb = rangeH <= 0.2 ? 60 : rangeH <= 3 ? 300 : rangeH <= 24 ? 900 : 3600;
+function renderBaro(to, from) {
+  const now = Date.now() / 1000;
+  const ms = minutes.filter(m => m[0] >= from && m[0] < to && m[10] > 0);
+  const pb = rangeH <= 0.5 ? 60 : rangeH <= 3 ? 300 : rangeH <= 24 ? 900 : 3600;
   const acc = new Map();
   for (const m of ms) { const b = Math.floor(m[0] / pb) * pb; const a = acc.get(b) || [0, 0]; a[0] += m[10]; a[1]++; acc.set(b, a); }
   const pts = [];
@@ -785,29 +896,31 @@ function renderBaro(now, from) {
   baroChart.data.datasets[0].data = pts;
   // coincidences per hour: 10 min bins up to 3 h, 1 h for a day, 6 h for a week
   const cb = rangeH <= 3 ? 600 : rangeH <= 24 ? 3600 : 6 * 3600;
-  const cm = new Map(), full = Math.floor(now / 60) * 60;
+  const cm = new Map(), full = Math.min(to, Math.floor(now / 60) * 60);
   for (const m of minutes) {
     if (m[0] < from || m[0] >= full || !(m[6] && m[5] / m[6] > 300)) continue;   // only minutes with the HV up where the tubes count
     const b = Math.floor(m[0] / cb) * cb; const a = cm.get(b) || [0, 0]; a[0] += m[3]; a[1]++; cm.set(b, a);
   }
   baroCChart.data.datasets[0].data = [...cm].filter(([, a]) => a[1] >= 5).map(([t, a]) => ({ x: t + cb / 2, y: a[0] * 60 / a[1] }));
-  const last = ms[ms.length - 1];
-  $("baroNow").textContent = last ? `いま ${last[10].toFixed(1)} hPa` : "";
-  for (const c of [baroChart, baroCChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
+  let last = null;
+  for (let i = minutes.length - 1; i >= 0 && !last; i--) if (minutes[i][10] > 0) last = minutes[i];
+  $("baroNow").textContent = last && viewEnd === null ? `いま ${last[10].toFixed(1)} hPa` : "";
+  for (const c of [baroChart, baroCChart]) { c.options.scales.x.min = from; c.options.scales.x.max = to; c.update(); }
 }
 
 function renderCharts() {
-  const now = Date.now() / 1000, from = now - rangeH * 3600;
-  if (rangeH < 1) return renderLive(now, from);
-  const ms = minutes.filter(m => m[0] >= from);
-  // coincidences: 10 min bars for 3 h, 1 h for a day, 6 h for a week
-  const cb = rangeH <= 3 ? 600 : rangeH <= 24 ? 3600 : 6 * 3600;
-  const bc = new Map(), bd = new Map();
-  for (const m of ms) { const b = Math.floor(m[0] / cb) * cb; bc.set(b, (bc.get(b) || 0) + m[3]); bd.set(b, (bd.get(b) || 0) + m[4]); }
+  const { now, to, from } = viewWindow();
+  showViewAt(from, to);
+  // 30 minutes: the 10 s lines when they cover the window (they are kept for the last hour), else the minutes
+  if (rangeH < 1 && recent.length && recent[0].time <= from + 60) return renderLive(to, from);
+  const ms = minutes.filter(m => m[0] >= from && m[0] < to);
+  // coincidences: 1 min bars for 30 min, 10 min for 3 h, 1 h for a day, 6 h for a week
+  const cb = rangeH < 1 ? 60 : rangeH <= 3 ? 600 : rangeH <= 24 ? 3600 : 6 * 3600;
+  const bc = new Map();
+  for (const m of ms) { const b = Math.floor(m[0] / cb) * cb; bc.set(b, (bc.get(b) || 0) + m[3]); }
   cChart.data.datasets[0].data = [...bc].map(([t, v]) => ({ x: t + cb / 2, y: v }));
-  cChart.data.datasets[1].data = [...bd].map(([t, v]) => ({ x: t + cb / 2, y: v }));
   // per-minute counts and power: averaged over 1 min / 10 min / 1 h
-  const lb = rangeH <= 3 ? 300 : rangeH <= 24 ? 900 : 3600;
+  const lb = rangeH < 1 ? 60 : rangeH <= 3 ? 300 : rangeH <= 24 ? 900 : 3600;
   const acc = new Map();
   const curMin = Math.floor(now / 60) * 60;
   for (const m of ms) {
@@ -825,26 +938,67 @@ function renderCharts() {
   pwChart.data.datasets[0].data = pts.filter(p => p.hvn).map(p => ({ x: p.t, y: p.hv / p.hvn }));
   pwChart.data.datasets[1].data = pts.filter(p => p.vbn).map(p => ({ x: p.t, y: p.vb / p.vbn }));
   abChart.data.datasets.forEach(d => d.pointRadius = 0);
-  for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
-  renderBaro(now, from);
+  for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = to; c.update(); }
+  renderBaro(to, from);
   renderEvents();
 }
-// last 10 minutes straight from the 10 s log lines, so a source brought near shows up at once
-function renderLive(now, from) {
+// last 30 minutes straight from the 10 s log lines, so a source brought near shows up at once
+function renderLive(to, from) {
   const logS = status.log_s || 10, k = 60 / logS;
-  const rs = recent.filter(r => r.time >= from);
-  const bc = new Map(), bd = new Map();
-  for (const r of rs) { const b = Math.floor(r.time / 60) * 60; bc.set(b, (bc.get(b) || 0) + r.C); bd.set(b, (bd.get(b) || 0) + r.D); }
+  const rs = recent.filter(r => r.time >= from && r.time <= to);
+  const bc = new Map();
+  for (const r of rs) { const b = Math.floor(r.time / 60) * 60; bc.set(b, (bc.get(b) || 0) + r.C); }
   cChart.data.datasets[0].data = [...bc].map(([t, v]) => ({ x: t + 30, y: v }));
-  cChart.data.datasets[1].data = [...bd].map(([t, v]) => ({ x: t + 30, y: v }));
   abChart.data.datasets[0].data = rs.map(r => ({ x: r.time - logS / 2, y: r.A * k }));
   abChart.data.datasets[1].data = rs.map(r => ({ x: r.time - logS / 2, y: r.B * k }));
   pwChart.data.datasets[0].data = rs.filter(r => r.hv_V > 0).map(r => ({ x: r.time, y: r.hv_V }));
   pwChart.data.datasets[1].data = rs.filter(r => r.vbat_V > .5).map(r => ({ x: r.time, y: r.vbat_V }));
   for (const c of [abChart]) { c.data.datasets.forEach(d => { d.stepped = false; d.pointRadius = 1.5; }); }
-  for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = now; c.update(); }
-  renderBaro(now, from);
+  for (const c of [cChart, abChart, pwChart]) { c.options.scales.x.min = from; c.options.scales.x.max = to; c.update(); }
+  renderBaro(to, from);
   renderEvents();
+}
+function showViewAt(from, to) {
+  document.body.classList.toggle("past", viewEnd !== null);
+  if (viewEnd === null) return;
+  const f = rangeH > 24 || new Date(from * 1000).getDate() !== new Date().getDate() ? fmtDHM : fmtHM;
+  for (const e of document.querySelectorAll(".viewAt")) {
+    e.textContent = `${f(from)}〜${fmtHM(to)}`;
+    const b = document.createElement("button"); b.textContent = "いまに戻る";
+    b.onclick = () => { viewEnd = null; renderCharts(); };
+    e.append(b);
+  }
+}
+// drag a chart sideways: to the right goes back in time, the window keeps its width
+function oldestTime() {
+  let t = Date.now() / 1000;
+  if (minutes.length) t = Math.min(t, minutes[0][0]);
+  if (recent.length) t = Math.min(t, recent[0].time);
+  return t;
+}
+let panDrag = null, panFrame = 0;
+for (const c of [cChart, abChart, pwChart, baroChart, baroCChart]) {
+  const cv = c.canvas;
+  cv.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const { to } = viewWindow();
+    panDrag = { c, x: e.clientX, to, moved: false };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!panDrag || panDrag.c !== c) return;
+    const dx = e.clientX - panDrag.x;
+    if (!panDrag.moved && Math.abs(dx) < 4) return;
+    if (!panDrag.moved) { panDrag.moved = true; cv.parentElement.classList.add("dragging"); }
+    const w = (c.chartArea.right - c.chartArea.left) || 1, now = Date.now() / 1000, span = rangeH * 3600;
+    const lo = Math.min(now, oldestTime() + span / 2);   // keep at least half a window of data in view
+    let to = Math.max(lo, Math.min(now, panDrag.to - dx / w * span));
+    viewEnd = to >= now - span * 0.01 ? null : to;   // let go near the right end: back to following now
+    if (!panFrame) panFrame = requestAnimationFrame(() => { panFrame = 0; renderCharts(); });
+  });
+  const end = () => { if (panDrag && panDrag.c === c) { cv.parentElement.classList.remove("dragging"); panDrag = null; } };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
 }
 function renderEvents() {
   const ev = [...stars].sort((x, y) => x - y).slice(-60).reverse();
@@ -855,12 +1009,13 @@ function renderEvents() {
 
 function applyTheme(name) {
   document.documentElement.dataset.theme = name;
+  $("theme").setAttribute("aria-checked", name === "dark");
   SKY = SKIES[name]; INK = SKY.ink;
   try { localStorage.setItem("stardust.theme", name); } catch (e) {}
   const T = THEMES[name];
   Chart.defaults.color = T.tick; grid.color = T.grid; legend.labels.color = T.legend;
   const set = (c, i, col) => { c.data.datasets[i].borderColor = col; c.data.datasets[i].backgroundColor = col; };
-  cChart.data.datasets[0].backgroundColor = T.bar; cChart.data.datasets[1].backgroundColor = T.bar2;
+  cChart.data.datasets[0].backgroundColor = T.bar;
   dtChart.data.datasets[0].backgroundColor = T.bar;
   for (const c of [abChart, swChart]) { set(c, 0, T.a); set(c, 1, T.b); }
   set(pwChart, 0, T.hv); set(pwChart, 1, T.bat);
@@ -948,11 +1103,12 @@ function startSync() {
   while (t > lim && have.has(t)) t -= 60;
   const gapEnd = t;
   while (t > lim && !have.has(t)) t -= 60;
-  if (gapEnd - t < 180) return;   // nothing missing but a minute or two
+  if (gapEnd - t < 180) return false;   // nothing missing but a minute or two
   const n = Math.ceil((now - t) / 60) + 1;
   syncing = true; syncRows = [];
   send("dump " + n);
   addMsg(`本体の記録から、ここにない ${n > 1440 ? Math.round(n / 1440) + " 日" : n + " 分"}ぶんを読んでいます`);
+  return true;
 }
 function boardTime(stamp) {  // "YYYY-MM-DD HH:MM:SS" in the board's clock (set from this PC, local time)
   const [d, t] = stamp.split(" "), [y, mo, da] = d.split("-").map(Number), [h, mi, se] = t.split(":").map(Number);
@@ -1034,7 +1190,6 @@ const CHECKS = {
   mode: v => s => s.mode === v,
   win: v => s => s.win_us === clampTo(+v, 5, 5000),
   dead: v => s => s.dead_us === clampTo(+v, 0, 5000),
-  flash: v => s => s.flash_ms === clampTo(+v, 0, 200),
   log: v => s => s.log_s === clampTo(+v, 1, 3600),
   hvon: v => s => s.burst === clampTo(+v, 0, 120),
   bright: v => s => s.bright === clampTo(+v, 0, 65280),
@@ -1042,17 +1197,31 @@ const CHECKS = {
   save: () => () => savedAt > (pending ? pending.writtenAt : 0),
 };
 let pending = null, savedAt = 0;
-function cmd(c, label) {
+// save: keep it on the board too ("save") once the board shows it took the command
+function cmd(c, label, save) {
   if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
   const [name, arg] = c.split(" ");
-  pending = isV2() && CHECKS[name] ? { c, label: label || null, check: CHECKS[name](name === "mode" ? arg : +arg), tries: 1, writtenAt: 0 } : null;
-  awaiting = pending ? null : label || null;
+  pending = isV2() && CHECKS[name] ? { c, label: label || null, check: CHECKS[name](name === "mode" ? arg : +arg), tries: 1, writtenAt: 0, save } : null;
+  awaiting = pending || save ? null : label || null;
   send(c); if (c !== "status") send("status");
+  if (save && !pending) saveNow(label);
+}
+// Settings changed here are kept on the board at once. Not while the HV is stopped (0 V): that stop is for handling
+// the lamp (or shooting) and must not stay after a power cycle; resuming the HV saves everything then.
+function saveNow(label) {
+  if (status.hv_target === 0) { if (label) toast(label + "（高圧を止めている間は保存しません。再開すると保存します）"); return; }
+  if (keepLog !== null && status.log_s !== keepLog) send("log " + keepLog);   // the saved interval, not the live view's 10 s
+  cmd("save", label);
+  if (keepLog !== null && keepLog !== 10) send("log 10");
 }
 // called with each status line; true when it was handled here
 function checkPending() {
   if (!pending) return false;
-  if (pending.check(status)) { if (pending.label) toast(pending.label); pending = null; return true; }
+  if (pending.check(status)) {
+    const p = pending; pending = null;
+    if (p.save) saveNow(p.label); else if (p.label) toast(p.label);
+    return true;
+  }
   if (!pending.writtenAt || Date.now() - pending.writtenAt < 300) return true;  // a reply from before our command
   if (pending.tries < 3) {
     pending.tries++; pending.writtenAt = 0;
@@ -1081,6 +1250,7 @@ function parseStatus(line) {
     else if (part.startsWith("log")) out.log_s = parseInt(w[1]);
     else if (part.startsWith("bright")) out.bright = parseInt(w[1]);
     else if (part.startsWith("fade")) out.fade = parseInt(w[1]);
+    else if (part.startsWith("pre ")) out.pre = parseInt(w[1]);
     else if (part.startsWith("fault")) out.fault = part.slice(6);
     else if (part.startsWith("fw ")) out.fw = w[1];
   }
@@ -1112,12 +1282,20 @@ function handleLine(line) {
   if (line.startsWith("cfg,")) {
     const kv = kvOf(line);
     Object.assign(status, { sn: kv.sn, chip: kv.id, fw: kv.fw, hv_target: +kv.hv, mode: kv.mode, bright: +kv.bright, fade: +kv.fade,
-      flash_ms: +kv.flash, win_us: +kv.win, dead_us: +kv.dead, log_s: +kv.log, watch: kv.watch === "1", dose: +kv.dose, fault_code: +kv.fault,
+      flash_ms: +kv.flash, win_us: +kv.win, dead_us: +kv.dead, log_s: +kv.log, watch: kv.watch === "1", fill: kv.fill === undefined ? undefined : kv.fill === "1", dose: +kv.dose, fault_code: +kv.fault,
       keep: kv.keep });
     if (!+kv.fault) status.fault = "none";
-    $("fw").textContent = "fw " + kv.fw + (kv.sn && kv.sn !== "none" ? "　" + kv.sn : "");
-    if (isV2()) switchBoard(kv.sn && kv.sn !== "none" ? kv.sn : kv.id || "");
-    if (isV2() && !rtcSynced) { rtcSynced = true; send("rtc " + localStamp(new Date())); startSync(); baroAsked = true; send("baro"); }
+    $("fw").textContent = "fw " + kv.fw;
+    const name = kv.sn && kv.sn !== "none" ? kv.sn : "";
+    boardLabel = name;
+    document.title = "星屑灯 " + (name || "モニター");
+    if (isV2()) switchBoard(name || kv.id || "");
+    if (keepLog === null) { keepLog = +kv.log; if (keepLog !== 10) send("log 10"); }   // live view every 10 s; "save" puts it back
+    if (isV2() && !rtcSynced) {
+      rtcSynced = true; send("rtc " + localStamp(new Date())); baroAsked = true; send("baro");
+      if (kv.pre) send("pre");
+      addMsg("パソコンにつないでいなかった間の記録は、「本体」の「この画面にない記録を読み込む」で読み込めます");
+    }
     showStatus(); fillInputs(); updateStats();
     return;
   }
@@ -1126,6 +1304,13 @@ function handleLine(line) {
     if (m) { lastBaro = [+m[1], +m[2]]; const cur = minutes[minutes.length - 1]; if (cur && cur[0] === Math.floor(now / 60) * 60) { cur[10] = lastBaro[0]; cur[11] = lastBaro[1]; } persist(); }
     if (!baroAsked) addMsg(line);
     baroAsked = false;
+    return;
+  }
+  if (line.startsWith("pre,")) { const p = line.split(","); preRx.push({ bright: +p[2], fade: +p[3], at: +p[4], name: p.slice(5).join(",") }); return; }
+  if (line.startsWith("# pre ")) {
+    const m = line.match(/^# pre (\d+)\/(\d+)/);
+    if (m) { presets = preRx; preRx = []; preCur = +m[1]; preListed(); }
+    else { send("pre"); send("status"); }   // the button or the clock switched it
     return;
   }
   if (line.startsWith("diag,")) { showDiag(line); return; }
@@ -1190,6 +1375,8 @@ async function readLoop() {
     try { writer.releaseLock(); } catch (e) {}
     try { await port.close(); } catch (e) {}
     writer = null; port = null; $("fw").textContent = ""; evLive = false; evRetries = 0; queue = [];
+    keepLog = null; presets = []; preRx = []; preWant = null; renderPresets();
+    boardLabel = ""; document.title = "星屑灯 モニター";
     rtcSynced = false; cfgAsked = false; pending = null; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
     $("connect").textContent = "基板につなぐ";
     demo(true);
@@ -1204,7 +1391,7 @@ async function connect() {
     demo(false);
     readLoop();
     skipFirstRow = true; connectedMin = Math.floor(Date.now() / 60000) * 60;
-    send("log 10"); send("ev on"); send("status"); send("get");
+    send("ev on"); send("status"); send("get");
   } catch (e) {
     addMsg("つなげませんでした: " + e.message);
   }
@@ -1213,28 +1400,173 @@ setInterval(() => { if (writer && isV2() && !boardBusy && !syncing && !dumping) 
 setInterval(() => {
   const ok = Date.now() - lastSeen < ((status.log_s || 10) * 2 + 5) * 1000;
   $("conn").className = "pill" + (ok ? " on" : port ? " stale" : "");
-  $("conn").textContent = ok ? "受信中" : port ? "基板からのデータが止まっています" : "未接続";
+  document.body.classList.toggle("linked", !!writer);
+  $("conn").textContent = ok ? (boardLabel ? boardLabel + " " : "") + "受信中" : port ? "基板からのデータが止まっています" : "未接続";
 }, 1000);
+
+// ---------------- brightness presets (2.5.0) ----------------
+// presets: the board's list as last read ("pre" -> pre,<i>,<bright>,<fade>,<at>,<name> ... "# pre <cur>/<n>").
+// A change is sent as the commands that differ, then "pre" reads the list back; anything still different is sent
+// again (a command can be lost on the shared wire), up to 3 times.
+const DEFAULT_TEXT = "高圧 380 V、宇宙線、プリセット 昼（いちばん明るい、残光 約 3.5 秒、7:00）と 夜（明るさ 34、残光いちばん長く、23:00）、keep-alive 5 秒ごと、明るさをそろえる 入、管の見張り 入、記録の間隔 60 秒、同時の幅 100 µs、不感時間 200 µs";
+const samePre = (a, b) => a && b && a.bright === b.bright && a.fade === b.fade && a.at === b.at && a.name === b.name;
+function cutName(s, i) {   // the board keeps 10 bytes of UTF-8: whole characters only, no commas
+  const enc = new TextEncoder();
+  let out = "";
+  for (const ch of s.replace(/,/g, " ").trim()) { if (enc.encode(out + ch).length > 10) break; out += ch; }
+  return out || "P" + (i + 1);
+}
+function sendPreDiff() {
+  preWant.list.forEach((p, i) => { if (!samePre(p, presets[i])) send(`pre ${i} ${p.bright} ${p.fade} ${p.at} ${p.name}`); });
+  if (preWant.cur !== undefined && preWant.cur !== preCur) send("pre " + preWant.cur);
+  send("pre");
+}
+function wantPresets(list, cur, label, flash) {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  preWant = { list, cur, label, flash, tries: 1 };
+  sendPreDiff();
+}
+function preListed() {
+  if (preWant) {
+    const ok = preWant.list.length === presets.length && preWant.list.every((p, i) => samePre(p, presets[i]))
+      && (preWant.cur === undefined || preWant.cur === preCur);
+    if (ok) {
+      if (preWant.label) toast(preWant.label);
+      const t = presets[preWant.flash];   // flash: the index of the preset to try once
+      if (t) setTimeout(() => tryPreset(t), 300);
+      preWant = null;
+    } else if (preWant.tries < 3) { preWant.tries++; addMsg("本体に届かなかったので、もう一度送ります（プリセット）"); sendPreDiff(); }
+    else { toast("プリセットを送れませんでした"); preWant = null; }
+  }
+  if (glowT === null && presets[preCur]) glowT = glowTime(presets[preCur].bright, presets[preCur].fade);
+  renderPresets();
+}
+const pad2t = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+let preDrag = null;   // index of the card being dragged
+function tryPreset(p) {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  send(`test ${p.bright} ${p.fade}`);
+}
+function renderPresets() {
+  const box = $("presets");
+  if (!box) return;
+  box.innerHTML = "";
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  presets.forEach((p, i) => {
+    const card = el("div", "pre-card" + (i === preCur ? " on" : ""));
+    card.title = "押すと、このプリセットに切り替わって、1 回光ります";
+    // top: grip, name, delete
+    const top = el("div", "pre-top");
+    const grip = el("span", "pre-grip", "⋮⋮"); grip.title = "つかんで並べ替え";
+    grip.onmousedown = () => { card.draggable = true; };
+    const nm = el("input", "pre-name"); nm.type = "text"; nm.value = p.name; nm.title = "名前（漢字なら 3 文字まで）";
+    nm.onchange = () => wantPresets(presets.map((q, k) => k === i ? { ...q, name: cutName(nm.value, i) } : q), undefined, "名前を変えました");
+    nm.onkeydown = e => { if (e.key === "Enter") nm.blur(); };
+    const x = el("button", "pre-x", "×"); x.title = "このプリセットを消す"; x.disabled = presets.length <= 1;
+    x.onclick = () => { if (confirm(`「${p.name}」を消しますか？`)) { send("pre del " + i); send("pre"); } };
+    top.append(grip, nm, x);
+    // the glow, as bright as the slider says
+    const sv = brightToSlider(p.bright);
+    const glow = el("div", "pre-glow"), dot = el("i");
+    dot.style.opacity = (0.12 + 0.88 * sv / 100).toFixed(2);
+    dot.style.transform = `scale(${(0.7 + 0.5 * sv / 100).toFixed(2)})`;
+    glow.append(dot);
+    const meta = el("div", "pre-meta");
+    meta.append(el("span", "", lookText(p.bright, p.fade)));
+    if (i === preCur) meta.append(el("span", "pre-badge", "使用中"));
+    const br = el("input"); br.type = "range"; br.min = 0; br.max = 100; br.step = 1; br.value = sv; br.title = "明るさ（右ほど明るい）";
+    br.oninput = () => { const v = +br.value; dot.style.opacity = (0.12 + 0.88 * v / 100).toFixed(2); dot.style.transform = `scale(${(0.7 + 0.5 * v / 100).toFixed(2)})`; const b = sliderToBright(v); meta.firstChild.textContent = lookText(b, fadeFor(b, glowT !== null ? glowT : glowTime(p.bright, p.fade))); };
+    br.onchange = () => {
+      const b = sliderToBright(+br.value), t = glowT !== null ? glowT : glowTime(p.bright, p.fade);
+      wantPresets(presets.map((q, k) => k === i ? { ...q, bright: b, fade: fadeFor(b, t) } : q), undefined, "明るさを変えました", i);
+    };
+    // bottom: switch by the clock. The checkbox turns it on / off; clicking the time shows hour / minute selects.
+    const at = el("div", "pre-at");
+    const on = el("input"); on.type = "checkbox"; on.checked = p.at >= 0; on.title = "毎日この時刻に切り替える";
+    const setAt = v => wantPresets(presets.map((q, k) => k === i ? { ...q, at: v } : q), undefined,
+      v >= 0 ? `毎日 ${pad2t(v)} にこのプリセットになります` : "時刻の切り替えをやめました");
+    on.onchange = () => setAt(on.checked ? (p.lastAt !== undefined ? p.lastAt : 7 * 60) : -1);
+    at.append(on);
+    if (p.at < 0) at.append(el("span", "", "時刻で切り替えない"));
+    else {
+      at.append(el("span", "", "毎日"));
+      const tm = el("input"); tm.type = "time"; tm.value = pad2t(p.at); tm.title = "押すと時刻を選べます";
+      tm.onclick = () => { try { tm.showPicker(); } catch (e) {} };   // pick from the list; no typing
+      tm.onkeydown = e => { if (e.key !== "Tab") e.preventDefault(); };
+      tm.onchange = () => { if (!tm.value) return; const [h, m] = tm.value.split(":").map(Number); setAt(h * 60 + m); };
+      at.append(tm);
+    }
+    card.append(top, glow, meta, br, at);
+    // pick it by clicking anywhere but the controls
+    card.onclick = e => {   // switch to it (it stays until the button or the next preset time) and flash once
+      if (e.target.closest("input, button, .pre-at")) return;
+      wantPresets(presets, i, i === preCur ? null : `「${p.name}」に切り替えました`, i);
+    };
+    // drag to reorder (the button steps through them in this order)
+    card.ondragstart = e => { preDrag = i; card.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; };
+    card.ondragend = () => { card.draggable = false; card.classList.remove("dragging"); preDrag = null; box.querySelectorAll(".over").forEach(c => c.classList.remove("over")); };
+    card.ondragover = e => { if (preDrag === null || preDrag === i) return; e.preventDefault(); card.classList.add("over"); };
+    card.ondragleave = () => card.classList.remove("over");
+    card.ondrop = e => {
+      e.preventDefault(); card.classList.remove("over");
+      if (preDrag === null || preDrag === i) return;
+      const list = presets.slice(), [moved] = list.splice(preDrag, 1);
+      list.splice(i, 0, moved);
+      const cur = list.indexOf(presets[preCur]);
+      wantPresets(list, cur, "順番を入れ替えました");
+    };
+    box.append(card);
+  });
+  if (presets.length && presets.length < 5) {
+    const add = el("button", "pre-add", "＋ プリセットを追加");
+    add.onclick = addPreset;
+    box.append(add);
+  }
+  $("preNote").textContent = presets.length ? `${presets.length} / 5 個` : "基板につなぐと表示します（ファーム 2.5.0 以降）";
+  if (glowT !== null && document.activeElement !== $("iGlow")) {
+    $("iGlow").value = glowToSlider(glowT);
+    $("glowSec").textContent = glowT.toFixed(1) + " 秒";
+  }
+}
+$("defText").textContent = DEFAULT_TEXT;
+renderPresets();
 
 // ---------------- buttons ----------------
 const MODE_JP = { cosmic: "宇宙線", rad: "放射線", digital: "デジタル" };
-document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => cmd("mode " + b.dataset.mode, `光り方を「${MODE_JP[b.dataset.mode]}」にしました`));
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => cmd("mode " + b.dataset.mode, `光り方を「${MODE_JP[b.dataset.mode]}」にしました`, true));
 const inputOf = { hv: "iHv", win: "iWin", dead: "iDead", flash: "iFlash", hvon: "iHvon", log: "iLog", dose: "iDose" };
 document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
   const v = $(inputOf[b.dataset.set]).value;
   if (v === "" || isNaN(+v)) return;
-  if (b.dataset.set === "dose") { cmd(`dose ${(+v).toFixed(5)}`, "反映しました"); send("get"); return; }
-  cmd(`${b.dataset.set} ${Math.round(+v)}`, "反映しました");
+  if (b.dataset.set === "dose") { cmd(`dose ${(+v).toFixed(5)}`, "反映しました", true); send("get"); return; }
+  if (b.dataset.set === "log") keepLog = Math.round(+v);
+  cmd(`${b.dataset.set} ${Math.round(+v)}`, "反映しました", true);
 });
-$("hvOff").onclick = () => cmd("hv 0", "高圧を止めました");
-$("kick").onclick = () => cmd(isV2() ? "test" : "kick 30", "LED を光らせました");
-$("iBright").onchange = () => { cmd("bright " + sliderToBright(+$("iBright").value), "明るさを変えました"); setTimeout(() => send("test"), 400); };
-$("iFade").onchange = () => { cmd("fade " + sliderToFade(+$("iFade").value), "残光の長さを変えました"); setTimeout(() => send("test"), 400); };
+$("hvOff").onclick = () => status.hv_target === 0 ? cmd("hv " + lastHv, "高圧を再開しました", true) : cmd("hv 0", "高圧を止めました");
+$("iGlow").oninput = () => { $("glowSec").textContent = sliderToGlow(+$("iGlow").value).toFixed(1) + " 秒"; };
+$("iGlow").onchange = () => {
+  if (!presets.length) return;
+  glowT = sliderToGlow(+$("iGlow").value);
+  wantPresets(presets.map(p => ({ ...p, fade: fadeFor(p.bright, glowT) })), undefined, "残光の長さを変えました", preCur);
+};
+function addPreset() {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  if (presets.length >= 5) return;
+  const c = presets[preCur] || { bright: 0, fade: 4229 };
+  wantPresets([...presets, { bright: c.bright, fade: c.fade, at: -1, name: "P" + (presets.length + 1) }], undefined, "プリセットを足しました");
+}
+$("defaults").onclick = () => {
+  if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
+  if (!confirm("設定とプリセットをデフォルトに戻して、基板に保存します。よろしいですか？\n\n" + DEFAULT_TEXT)) return;
+  keepLog = 60; cmd("default"); send("save"); send("log 10"); send("pre"); send("get");
+  glowT = null; toast("デフォルトに戻しました");
+};
+$("syncGo").onclick = () => { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } if (!startSync()) toast("足りない記録はありません"); };
 $("tryLook").onclick = () => cmd("test", "試し点灯");
-$("tryRad").onclick = () => cmd("test rad", "放射線モードの短い光");
 const KEEP_JP = { "0": "keep-alive を切りました", "5 100": "keep-alive を入れました（5 秒ごとに 0.1 秒）", "1 1000": "keep-alive を流し続けます（約 115 mA）" };
-document.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => { cmd("keep " + b.dataset.keep, KEEP_JP[b.dataset.keep]); send("get"); });
-document.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => { cmd("watch " + b.dataset.watch, b.dataset.watch === "on" ? "見張りを入れました" : "見張りを切りました"); send("get"); });
+document.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => { cmd("keep " + b.dataset.keep, KEEP_JP[b.dataset.keep], true); send("get"); });
+document.querySelectorAll("[data-fill]").forEach(b => b.onclick = () => { cmd("fill " + b.dataset.fill, b.dataset.fill === "on" ? "明るさをそろえるようにしました" : "回路だけで光るようにしました", true); send("get"); });
+document.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => { cmd("watch " + b.dataset.watch, b.dataset.watch === "on" ? "見張りを入れました" : "見張りを切りました", true); send("get"); });
 $("resume").onclick = () => { cmd("resume", "高圧を入れ直しました"); send("get"); };
 $("diagGo").onclick = () => { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } send("diag"); };
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { if (b.dataset.tab === "diag" && writer && isV2()) send("diag"); }));
@@ -1252,7 +1584,6 @@ $("dumpGo").onclick = () => {
   send(days ? `dump ${days * 1440}` : "dump all");
 };
 try { $("iNote").value = localStorage.getItem("stardust.note") || ""; } catch (e) {}
-$("save").onclick = () => cmd("save", "基板に保存しました");
 function setSweepUi() { $("swGo").disabled = sweeping; $("swGo").textContent = sweeping ? "測定中…" : "開始"; }
 $("swGo").onclick = () => {
   const f = +$("swFrom").value, t = +$("swTo").value, s = +$("swStep").value, sec = +$("swSec").value;
@@ -1269,6 +1600,7 @@ $("dtGo").onclick = () => {
   if (dtOn) dts = [];
   renderDt();
 };
+$("hintConnect").onclick = () => $("connect").click();
 $("connect").onclick = async () => {
   if (!port) return connect();
   send("ev off");
@@ -1294,13 +1626,13 @@ let wakeLock = null, wantWake = false;
 async function holdWake() {
   try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
   catch (e) { addMsg("画面をつけたままにできませんでした: " + e.message); wantWake = false; }
-  $("wake").textContent = wantWake ? "画面 ON ●" : "画面 ON";
+  $("wake").textContent = wantWake ? "画面をスリープさせない ●" : "画面をスリープさせない";
   $("wake").classList.toggle("primary", wantWake);
 }
 $("wake").onclick = async () => {
   wantWake = !wantWake;
   if (wantWake) holdWake();
-  else { if (wakeLock) await wakeLock.release(); $("wake").textContent = "画面 ON"; $("wake").classList.remove("primary"); }
+  else { if (wakeLock) await wakeLock.release(); $("wake").textContent = "画面をスリープさせない"; $("wake").classList.remove("primary"); }
 };
 // the lock is dropped whenever the tab is hidden; take it again when it comes back
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wantWake && !wakeLock) holdWake(); });
