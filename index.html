@@ -20,8 +20,9 @@
     --sans: "Inter", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
     --jp: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
   }
-  :root { --rowflash: rgba(255,255,255,.06); --thumb: #2a2b2f; --cellline: rgba(255,255,255,.025); --hoverline: rgba(255,255,255,.4); }
+  :root { --upd: #f0a04b; --rowflash: rgba(255,255,255,.06); --thumb: #2a2b2f; --cellline: rgba(255,255,255,.025); --hoverline: rgba(255,255,255,.4); }
   :root[data-theme="light"] {
+    --upd: #c25e00;
     --bg: #ffffff; --line: rgba(0,0,0,.10); --line2: rgba(0,0,0,.28);
     --text: #111111; --muted: #4a4a4d; --dim: #858589;
     --a: #2f5f8a; --b: #a3602a; --c: #111111; --ok: #2e7d32; --warn: #c62828;
@@ -39,6 +40,17 @@
   h1 { font-family: var(--jp); font-weight: 400; font-size: 15px; letter-spacing: .3em; margin: 0; }
   h1.brand { display: flex; align-items: center; gap: 12px; }
   h1 .logo { height: 30px; width: auto; display: block; }
+  #fwHead.flash { animation: fwflash 1.6s ease-out; }
+  @keyframes fwflash { 0%, 30% { color: var(--ok); } 100% { color: inherit; } }
+  .fwinfo { display: grid; gap: 4px; margin: 2px 0 8px; }
+  .fwrow { display: flex; align-items: baseline; gap: 12px; }
+  .fwrow .k { width: 9.5em; flex: none; white-space: nowrap; font-size: 12px; color: var(--dim); }
+  .fwrow b { font-size: 17px; font-weight: 400; font-family: var(--sans); letter-spacing: .02em; }
+  .fwrow .when { font-size: 12px; color: var(--dim); }
+  .fwbadge { font-size: 11.5px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); }
+  .fwbadge.ok { border-color: var(--ok); color: var(--ok); }
+  .fwbadge.new { border-color: var(--upd); color: var(--upd); background: color-mix(in srgb, var(--upd) 14%, transparent); }
+  #fwNotice { color: var(--upd); }
   .pill { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
   .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
   .pill.on::before { background: var(--ok); }
@@ -72,6 +84,8 @@
   .data { flex: .9 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 20px; margin-top: 18px; }
   @media (max-width: 1180px) { .data { grid-template-columns: 1fr; } .data .col + .col { display: none; } }
   .data .col { display: flex; flex-direction: column; min-height: 0; }
+  /* the settings-like tabs get the whole column (the live table is for watching) */
+  body[data-tab=set] .data, body[data-tab=board] .data, body[data-tab=diag] .data, body[data-tab=exp] .data { display: none; }
   .data .head { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   .data .head .label { color: var(--muted); }
   .data .head .sub { font-size: 12px; color: var(--dim); }
@@ -184,9 +198,16 @@
   .field button { padding: 5px 12px; font-size: 12.5px; }
   .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .note { font-size: 12px; color: var(--dim); line-height: 1.8; }
-  .pre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; margin-top: 12px; }
-  .pre-card { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 10px; cursor: pointer;
-    display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, box-shadow .15s, opacity .15s; }
+  .pre-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+  /* one preset per row: name | glow | brightness and afterglow | clock */
+  .pre-card { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 10px 30px 10px 12px; cursor: pointer;
+    display: grid; grid-template-columns: 8.5em 40px minmax(0, 1fr) auto; grid-template-areas: "top glow sl at"; align-items: center; gap: 14px;
+    transition: border-color .15s, box-shadow .15s, opacity .15s; }
+  .pre-top { grid-area: top; } .pre-glow { grid-area: glow; } .pre-sl { grid-area: sl; display: flex; flex-direction: column; gap: 6px; } .pre-at { grid-area: at; }
+  @media (max-width: 620px) {
+    .pre-card { grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "top top" "glow sl" "at at"; gap: 8px 12px; }
+    .pre-at { border-left: none !important; padding-left: 0 !important; border-top: 1px solid var(--line); padding-top: 8px; }
+  }
   .pre-card:hover { border-color: var(--muted); }
   .pre-card.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
   .pre-card.dragging { opacity: .35; }
@@ -197,19 +218,23 @@
     font: inherit; font-size: 15px; font-weight: 500; padding: 1px 0; text-align: left; }
   .pre-name:hover { border-bottom-color: var(--line); }
   .pre-name:focus { outline: none; border-bottom-color: var(--muted); }
-  .pre-x { border: none; background: none; color: var(--dim); font-size: 15px; line-height: 1; padding: 2px 4px; opacity: 0; }
+  .pre-x { position: absolute; top: 6px; right: 6px; border: none; background: none; color: var(--dim); font-size: 15px; line-height: 1; padding: 2px 4px; opacity: 0; }
   .pre-card:hover .pre-x { opacity: 1; }
   .pre-x:disabled { display: none; }
-  .pre-glow { height: 46px; display: flex; align-items: center; justify-content: center; }
+  .pre-glow { height: 40px; display: flex; align-items: center; justify-content: center; }
   .pre-glow i { width: 20px; height: 20px; border-radius: 50%; background: #dfeaff; box-shadow: 0 0 16px 7px rgba(120, 165, 255, .75); }
   .pre-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
   .pre-badge { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: var(--text); color: var(--bg); }
-  .pre-card input[type=range] { width: 100%; margin: 0; }
-  .pre-at { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; cursor: default; white-space: nowrap; }
+  .pre-card input[type=range] { width: 100%; margin: 0; min-width: 0; }
+  .pre-row { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .pre-row input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+  .pre-val { text-align: right; color: var(--text); white-space: nowrap; }
+  .pre-card input[type=range]:disabled { opacity: .35; }
+  .pre-at { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 14px; align-self: stretch; cursor: default; white-space: nowrap; }
   .pre-at input[type=checkbox] { margin: 0; }
   .pre-at input[type=time] { border: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); padding: 0; width: 6.5em; text-align: left; }
   .pre-at input[type=time]:disabled { color: var(--dim); }
-  .pre-add { border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--muted); min-height: 168px; font-size: 13px; }
+  .pre-add { border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--muted); min-height: 44px; font-size: 13px; }
   .pre-add:hover { border-color: var(--muted); color: var(--text); }
   .pre-at input[type=time] { cursor: pointer; }
   #msgs { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--muted); }
@@ -241,6 +266,7 @@
 </header>
 
 <div id="nosupport" class="notice">このブラウザは Web シリアルに対応していません。パソコンの Chrome か Edge で開くと、基板につないで記録できます。</div>
+<div id="fwNotice" class="notice"><span id="fwNoticeText"></span> <button id="fwNoticeGo" style="margin-left:12px">ファームの更新を開く</button><button id="fwNoticeSkip" class="link" style="margin-left:6px">今はしない</button></div>
 <div id="fault" class="notice"><span id="faultText"></span> <button id="resume" style="margin-left:12px;display:none">高圧を入れ直す</button></div>
 
 <div class="main">
@@ -258,7 +284,7 @@
       <div class="stat"><div class="k">管 B</div><div class="v" id="sB" style="color:var(--b)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">高圧</div><div class="v" id="sHV">—<small>V</small></div><div class="s" id="sHVs">目標 —</div></div>
       <div class="stat"><div class="k" id="sBatK">線量の目安</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
-      <div class="stat"><div class="k">偶然の一致</div><div class="v" id="sD">—<small>回</small></div><div class="s">1 ms ずらした同時（今日）</div></div>
+      <div class="stat"><div class="k">捉えた宇宙線の合計</div><div class="v" id="sD">—<small></small></div><div class="s" id="sDs">この星屑灯がとらえた合計</div></div>
     </div>
   </div>
 
@@ -277,7 +303,7 @@
       </div>
 
       <div class="pane on" id="tab-rec">
-        <h3>宇宙線の数<span class="viewAt"></span><div class="seg" id="range" style="margin-left:auto"><button data-h="0.5" class="on">30 分</button><button data-h="3">3 時間</button><button data-h="24">24 時間</button><button data-h="168">7 日</button></div></h3>
+        <h3>宇宙線の数<span class="viewAt"></span><div class="seg range" id="range" style="margin-left:auto"><button data-h="0.5" class="on">30 分</button><button data-h="3">3 時間</button><button data-h="24">24 時間</button><button data-h="168">7 日</button></div></h3>
         <div class="grow pan"><canvas id="cChart"></canvas></div>
         <h3>管ごとの数（毎分に換算）<span id="abNote" style="margin-left:auto;color:var(--dim)"></span></h3>
         <div class="grow pan"><canvas id="abChart"></canvas></div>
@@ -290,7 +316,7 @@
       </div>
 
       <div class="pane" id="tab-baro">
-        <h3>気圧<span class="viewAt" style="margin-left:auto"></span><span id="baroNow" style="margin-left:auto;color:var(--dim)"></span></h3>
+        <h3>気圧<span class="viewAt"></span><span id="baroNow" style="color:var(--dim)"></span><div class="seg range" style="margin-left:auto"><button data-h="0.5" class="on">30 分</button><button data-h="3">3 時間</button><button data-h="24">24 時間</button><button data-h="168">7 日</button></div></h3>
         <div class="grow pan"><canvas id="baroChart"></canvas></div>
         <h3>宇宙線の数（1 時間あたりに換算）</h3>
         <div class="grow pan"><canvas id="baroCChart"></canvas></div>
@@ -304,20 +330,18 @@
       </div>
 
       <div class="pane" id="tab-set">
-        <div class="row-btns"><button id="hvOff">高圧を止める</button><button id="defaults">デフォルトに戻す</button></div>
-        <div class="note" style="padding-bottom:6px;border-bottom:1px solid var(--line)">「反映」や切り替えのボタンを押すと、その場で本体に保存され、次に電源を入れたときもその設定で動きます。プリセットも、変えたらすぐ保存されます。高圧を止めている間は保存せず、再開したときにまとめて保存します。<br>デフォルト: <span id="defText"></span></div>
-        <div class="v2only field"><label>明るさのプリセット<small>使用中のプリセットは、本体の背面のボタン（左から順に切り替わります。1 秒の長押しで宇宙線 / 放射線）か、時刻で切り替わります。カードを押すと、そのプリセットに切り替わって、その明るさで 1 回光ります。⋮⋮ をつかむと並べ替えられます</small></label>
+        <div class="row-btns" style="align-items:center"><button id="hvOff">高圧を止める</button><button id="defaults">デフォルトに戻す</button><span class="note" style="margin-left:auto" title="高圧を止めている間は保存せず、再開したときにまとめて保存します">変えるとすぐ本体に保存されます</span></div>
+        <div class="v2only field"><label>明るさのプリセット<small>本体の背面のボタンを短く押す、または設定の時刻になると切り替わります。</small></label>
           <div id="presets" class="pre-grid" style="flex-basis:100%"></div>
           <div class="note" id="preNote" style="flex-basis:100%"></div></div>
-        <div class="v2only field"><label>残光の長さ<small>光ってから見えなくなるまでの秒数（明るい部屋での目安。暗い部屋ではもう少し長く見えます）。どのプリセットもこの長さに合わせますが、暗いプリセットは届かないことがあり、カードに実際の秒数が出ます</small></label><input id="iGlow" type="range" min="0" max="100" step="1" style="width:160px;text-align:left"><span class="unit" id="glowSec" style="min-width:4em"></span><button id="tryLook">試し点灯</button></div>
-        <div class="v2only field"><label>明るさをそろえる<small>入: 宇宙線を検知したら、必ずコンデンサが満タンになるようマイコンで補正します。いつも同じ明るさ・長さで光らせられます。切: 回路だけで、アナログのまま光らせます。十分に充電されない場合、暗めで、重なり方で少しばらつきます（暗いプリセットでは見えにくいことも）</small></label><div class="seg" id="fillSeg"><button data-fill="on">入</button><button data-fill="off">切</button></div></div>
+        <div class="v2only field"><label>明るさをそろえる<small>いつも同じ明るさ・長さで光るようにコンデンサの充電量をマイコンで補正します。</small></label><div class="seg" id="fillSeg"><button data-fill="on">入</button><button data-fill="off">切</button></div></div>
         <div class="field set"><label>高圧<small>管にかける電圧（0 で停止）</small></label><input id="iHv" type="number" min="0" max="450" step="5"><span class="unit">V</span><button data-set="hv">反映</button></div>
         <div class="field set"><label>同時の幅<small>2 本の反応をひとつとみなす時間（記録の C を数える幅。ふだんは 100 µs）</small></label><input id="iWin" type="number" min="5" max="5000" step="5"><span class="unit">µs</span><button data-set="win">反映</button></div>
         <div class="field set"><label>不感時間<small>同じ管のパルスをこの間は数えない（0 で全部）</small></label><input id="iDead" type="number" min="0" max="5000" step="10"><span class="unit">µs</span><button data-set="dead">反映</button></div>
         <div class="field set"><label>高圧のオン時間<small id="hvonUnit">×50 ns。0 で連続駆動</small></label><input id="iHvon" type="number" min="0" max="300" step="10"><span class="unit"></span><button data-set="hvon">反映</button></div>
         <div class="field set"><label>ログの間隔</label><input id="iLog" type="number" min="1" max="3600" step="1"><span class="unit">秒</span><button data-set="log">反映</button></div>
         <div class="v2only field set"><label>線量の係数<small>µSv/h ÷ CPM。近くのモニタリングポストと晴れた日の平均どうしで合わせる</small></label><input id="iDose" type="number" min="0.0001" max="0.1" step="0.0001" style="width:88px"><span class="unit"></span><button data-set="dose">反映</button></div>
-        <div class="v2only field"><label>モバイルバッテリー用の keep-alive<small>ときどき電流を流して、バッテリーが「使われていない」と切ってしまうのを防ぎます。低電流モードのあるバッテリー（Anker など）なら「切」のまま、そのモードで使うのがいちばん長くもちます</small></label><div class="seg" id="keepSeg"><button data-keep="0">切</button><button data-keep="5 100">入</button><button data-keep="1 1000" title="約 115 mA を流し続けます。低電流モードのないバッテリー向け。電池の減りが 10 倍ほど早くなります">流し続ける</button></div></div>
+        <div class="v2only field"><label>モバイルバッテリー用の keep-alive<small>ときどき電流を流して、バッテリーの自動オフを防ぎます。</small></label><div class="seg" id="keepSeg"><button data-keep="0">切</button><button data-keep="5 100">入</button></div></div>
         <div class="v2only field"><label>管の見張り<small>管が数えなくなったら高圧を止めて、点滅で知らせる</small></label><div class="seg" id="watchSeg"><button data-watch="on">入</button><button data-watch="off">切</button></div></div>
       </div>
 
@@ -331,13 +355,32 @@
       </div>
 
       <div class="pane" id="tab-diag">
-        <h3>診断<button id="diagGo" style="margin-left:auto">読み直す</button></h3>
+        <div class="row-btns" style="margin-bottom:2px"><button id="copyDiag" class="primary">サポート用の情報をコピー</button></div>
+        <div class="note">うまく光らないときは、このボタンでコピーした文字を送ってください。管・高圧・配線のどこがおかしいかを、こちらで確かめます。</div>
+        <h3 style="margin-top:10px">診断<button id="diagGo" style="margin-left:auto">読み直す</button></h3>
         <div class="note" id="diagEmpty">基板をつなぐと、管や高圧の様子がここに出ます（v2 の基板のみ）。</div>
         <table class="log mono" id="diagTable" style="display:none"><tbody id="diagBody"></tbody></table>
         <h3 style="margin-top:10px">異常の記録</h3>
         <ul id="faults" class="mono" style="list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--muted)"></ul>
-        <div class="row-btns" style="margin-top:8px"><button id="copyDiag" class="primary">サポート用の情報をコピー</button></div>
-        <div class="note">うまく光らないときは、このボタンでコピーした文字を送ってください。管・高圧・配線のどこがおかしいかを、こちらで確かめます。</div>
+        <h3 id="fwHead" style="margin-top:14px;scroll-margin-top:12px">ファームの更新</h3>
+        <div class="fwinfo">
+          <div class="fwrow"><span class="k">この基板のファーム</span><b id="fwBoard">—</b><span class="fwbadge" id="fwBadge">基板をつなぐと出ます</span></div>
+          <div class="fwrow"><span class="k">最新のファーム</span><b id="fwNew">—</b><span class="when" id="fwDate">確かめています…</span></div>
+          <div class="note" id="fwNotes"></div>
+        </div>
+        <div class="note" id="fwSteps" style="display:none">
+          <img src="images/prog_run_switch.jpg" alt="背面の書き込みスイッチ。左に寄せると PROG、右（USB-C 側）に寄せると RUN" style="display:block;width:100%;max-width:420px;border-radius:6px;margin:6px 0 8px">
+          <ol style="margin:4px 0 6px 18px;padding:0">
+            <li>背面の小さなスイッチを左（<b>PROG</b>）に寄せて、USB を挿し直す</li>
+            <li>「書き込む」を押して、出てきた一覧から星屑灯（USB Serial）を選ぶ（30 秒ほどかかります）</li>
+            <li>終わったら、スイッチを右（<b>RUN</b>）に戻して USB を挿し直す</li>
+            <li>「基板につなぐ」を押して、上の「この基板のファーム」が「最新です」になったことを確かめる</li>
+          </ol>
+          途中で止まっても、もう一度「書き込む」を押せば最初から書き直せます。何度やっても基板は壊れません。
+        </div>
+        <div class="row-btns" style="margin-top:6px"><button id="fwStart">ファームを更新する…</button><button id="fwGo" class="primary" style="display:none">書き込む</button></div>
+        <progress id="fwBar" max="1" value="0" style="display:none;width:100%;margin-top:8px"></progress>
+        <div class="note" id="fwNote"></div>
       </div>
 
       <div class="pane" id="tab-exp">
@@ -384,6 +427,7 @@
 </div>
 
 <div id="toast"></div>
+<script src="updi.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const FIELDS = ["t_s", "hv_V", "on", "A", "B", "C", "D", "vbat_V", "mode"];
@@ -686,8 +730,17 @@ function updateStats() {
   setV("sB", s10 >= 60 ? (sum(r10, "B") * 60 / s10).toFixed(1) : "—", "/分");
   if (s60 >= 600) { setV("sC", (sum(rh, "C") * 3600 / s60).toFixed(0), "/時"); $("sCs").textContent = "2 本同時、直近 1 時間"; }
   else { setV("sC", sum(rh, "C"), "回"); $("sCs").textContent = s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : "2 本同時、直近 1 時間"; }
-  const m0 = midnight();
-  setV("sD", minutes.filter(m => m[0] >= m0).reduce((s, m) => s + m[4], 0), "回");
+  // the lamp's whole life: coincidences from the board ("rec": hits) plus those seen live since; the time from its
+  // record count (one record a minute while powered)
+  if (recTotal && recTotal.hits !== null) {
+    const hits = recTotal.hits + recent.filter(r => r.time > recTotal.at).reduce((s, r) => s + r.C, 0);
+    const n = recTotal.n + Math.max(0, Math.floor((Date.now() / 1000 - recTotal.at) / 60));
+    // about a million a year: from 100,000 count in 万 (10,000) so it stays short; then fit the tile's width
+    setV("sD", hits < 1e5 ? hits.toLocaleString() : hits < 1e7 ? (hits / 1e4).toFixed(1) + "万" : Math.round(hits / 1e4) + "万", "個");
+    const v = $("sD"); v.style.fontSize = "";
+    for (let f = parseFloat(getComputedStyle(v).fontSize) - 2; v.scrollWidth > v.clientWidth && f >= 18; f -= 2) v.style.fontSize = f + "px";
+    $("sDs").textContent = (n < 60 ? `${n} 分間` : n < 1440 ? `${(n / 60).toFixed(1)} 時間` : `${n < 14400 ? (n / 1440).toFixed(1) : Math.round(n / 1440)} 日間`) + "で";
+  } else { setV("sD", "—", ""); $("sDs").textContent = recTotal && recTotal.counting ? "本体で数えています…" : "この星屑灯がとらえた合計"; }
   if (isV2()) {  // rough dose: mean CPM per tube x the board's factor (not a measuring instrument)
     // shown after 3 min (about 100 counts, ±10 %); the average then grows to the last 10 min
     const f = status.dose || 0.0066;
@@ -708,7 +761,8 @@ const MODE_INFO = {
 function setV(id, v, unit) { $(id).innerHTML = `${v}<small>${unit}</small>`; }
 const isV2 = () => !!status.fw && status.fw.startsWith("2.");
 // brightness presets and the live view's log interval (see the presets section below)
-let presets = [], preRx = [], preCur = 0, preWant = null, glowT = null, keepLog = null, boardLabel = "";
+let presets = [], preRx = [], preCur = 0, preWant = null, keepLog = null, boardLabel = "";
+let recTotal = null, recAsked = false;  // from "rec": records (= minutes on) and coincidences of the lamp's life
 let lastHv = 380;
 try { lastHv = +localStorage.getItem("stardust.lastHv") || 380; } catch (e) {}
 // Brightness and afterglow: the board takes both as PWM duty x 256 (0-65280) and dithers the fraction.
@@ -765,14 +819,23 @@ function sliderToBright(sv) {
   return Math.round((lo + hi) / 2);
 }
 const brightToSlider = v => Math.round(100 * (Math.log(ledMa(v)) - BR_LMIN) / (BR_LMAX - BR_LMIN));
-// what a card says: brightness and how long the glow shows (in a lit room)
-function lookText(bright, fade) {
-  const t = glowTime(bright, fade);
-  return `明るさ ${brightToSlider(bright)}・` + (t < 0.3 ? "明るい部屋では見えにくい" : `${t.toFixed(1)} 秒`);
+// Each preset's afterglow slider runs (log scale) from the shortest to the longest glow its brightness can have:
+// a dim preset reaches only a few seconds (the glow dies faster while BRIGHT switches), a bright one about 30.
+const GLOW_FLOOR = 0.2, GLOW_MAX = 30, GLOW_SEEN = 0.15;   // seconds; below GLOW_SEEN it hardly shows in a lit room
+function glowRange(bright) {
+  const hi = Math.min(GLOW_MAX, glowTime(bright, 0));
+  return { lo: Math.min(hi, Math.max(GLOW_FLOOR, glowTime(bright, 65280))), hi };
 }
-const GLOW_MIN = 0.5, GLOW_MAX = 30;   // slider ends, seconds (log scale)
-const sliderToGlow = sv => GLOW_MIN * (GLOW_MAX / GLOW_MIN) ** (sv / 100);
-const glowToSlider = t => Math.round(100 * Math.log(t / GLOW_MIN) / Math.log(GLOW_MAX / GLOW_MIN));
+function sliderToGlow(bright, sv) { const { lo, hi } = glowRange(bright); return hi <= lo ? hi : lo * (hi / lo) ** (sv / 100); }
+function glowToSlider(bright, t) {
+  const { lo, hi } = glowRange(bright);
+  return hi <= lo ? 100 : Math.round(100 * Math.min(1, Math.max(0, Math.log(Math.max(t, lo) / lo) / Math.log(hi / lo))));
+}
+function glowText(bright, fade) {
+  const t = glowTime(bright, fade);
+  if (t < GLOW_SEEN) return "見えにくい";
+  return (glowToSlider(bright, t) >= 100 && glowRange(bright).hi < GLOW_MAX ? "最長 " : "") + `約 ${t.toFixed(1)} 秒`;
+}
 const FAULT_JP = {
   1: "管 A（上の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
   2: "管 B（下の管）が数えていません。管の向き（＋の印が左）と、線・クリップを確かめてください。",
@@ -1032,12 +1095,14 @@ $("theme").onclick = () => applyTheme(document.documentElement.dataset.theme ===
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "tab-" + b.dataset.tab));
+  document.body.dataset.tab = b.dataset.tab;
   // charts drawn while their tab was hidden have no size yet
   for (const c of [cChart, abChart, pwChart, swChart, dtChart, baroChart, baroCChart]) c.resize();
 });
-document.querySelectorAll("#range button").forEach(b => b.onclick = () => {
+// the same range on the cosmic-ray and the pressure tabs
+document.querySelectorAll(".range button").forEach(b => b.onclick = () => {
   rangeH = +b.dataset.h;
-  document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".range button").forEach(x => x.classList.toggle("on", x.dataset.h === b.dataset.h));
   renderCharts();
 });
 
@@ -1278,6 +1343,14 @@ function handleLine(line) {
   if (line.startsWith("rec,") && dumping) { dumpRows.push(line.slice(4)); if (dumpRows.length % 200 === 0) $("dumpNote").textContent = `${dumpRows.length} 件…`; return; }
   if (line.startsWith("rec,") && syncing) { syncRows.push(line.slice(4)); return; }
   if (line.startsWith("# rec,seq")) return;
+  if (line.startsWith("rec,")) return;   // the last record that "rec" prints after its count
+  if (line.startsWith("# rec ")) {
+    const m = line.match(/next seq (\d+)/), h = line.match(/hits (\d+)/);
+    const counting = line.includes("hits counting");   // just started: still adding up its records
+    if (m) { recTotal = { n: +m[1], hits: h ? +h[1] : null, counting, at: Date.now() / 1000 }; updateStats(); }
+    if (counting) setTimeout(() => { if (writer) send("rec"); }, 20000);
+    return;
+  }
   if (line.startsWith("# dump done")) { boardBusy = false; if (dumping) finishDump(); else if (syncing) finishSync(); return; }
   if (line.startsWith("cfg,")) {
     const kv = kvOf(line);
@@ -1286,6 +1359,7 @@ function handleLine(line) {
       keep: kv.keep });
     if (!+kv.fault) status.fault = "none";
     $("fw").textContent = "fw " + kv.fw;
+    if (!recAsked) { recAsked = true; send("rec"); }
     const name = kv.sn && kv.sn !== "none" ? kv.sn : "";
     boardLabel = name;
     document.title = "星屑灯 " + (name || "モニター");
@@ -1377,7 +1451,7 @@ async function readLoop() {
     writer = null; port = null; $("fw").textContent = ""; evLive = false; evRetries = 0; queue = [];
     keepLog = null; presets = []; preRx = []; preWant = null; renderPresets();
     boardLabel = ""; document.title = "星屑灯 モニター";
-    rtcSynced = false; cfgAsked = false; pending = null; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
+    rtcSynced = false; cfgAsked = false; recAsked = false; recTotal = null; pending = null; dumping = false; syncing = false; boardBusy = false; $("dumpGo").disabled = false;
     $("connect").textContent = "基板につなぐ";
     demo(true);
   }
@@ -1397,6 +1471,8 @@ async function connect() {
   }
 }
 setInterval(() => { if (writer && isV2() && !boardBusy && !syncing && !dumping) { baroAsked = true; send("baro"); } }, 60000);
+// the live part of the lifetime count comes from the last hour kept here: read the board's sum again before it ages out
+setInterval(() => { if (writer && isV2() && !boardBusy && !syncing && !dumping && recTotal) send("rec"); }, 1800000);
 setInterval(() => {
   const ok = Date.now() - lastSeen < ((status.log_s || 10) * 2 + 5) * 1000;
   $("conn").className = "pill" + (ok ? " on" : port ? " stale" : "");
@@ -1438,7 +1514,6 @@ function preListed() {
     } else if (preWant.tries < 3) { preWant.tries++; addMsg("本体に届かなかったので、もう一度送ります（プリセット）"); sendPreDiff(); }
     else { toast("プリセットを送れませんでした"); preWant = null; }
   }
-  if (glowT === null && presets[preCur]) glowT = glowTime(presets[preCur].bright, presets[preCur].fade);
   renderPresets();
 }
 const pad2t = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -1464,21 +1539,32 @@ function renderPresets() {
     nm.onkeydown = e => { if (e.key === "Enter") nm.blur(); };
     const x = el("button", "pre-x", "×"); x.title = "このプリセットを消す"; x.disabled = presets.length <= 1;
     x.onclick = () => { if (confirm(`「${p.name}」を消しますか？`)) { send("pre del " + i); send("pre"); } };
-    top.append(grip, nm, x);
+    top.append(grip, nm);
+    if (i === preCur) top.append(el("span", "pre-badge", "使用中"));
+    top.append(x);
     // the glow, as bright as the slider says
     const sv = brightToSlider(p.bright);
     const glow = el("div", "pre-glow"), dot = el("i");
     dot.style.opacity = (0.12 + 0.88 * sv / 100).toFixed(2);
     dot.style.transform = `scale(${(0.7 + 0.5 * sv / 100).toFixed(2)})`;
     glow.append(dot);
-    const meta = el("div", "pre-meta");
-    meta.append(el("span", "", lookText(p.bright, p.fade)));
-    if (i === preCur) meta.append(el("span", "pre-badge", "使用中"));
-    const br = el("input"); br.type = "range"; br.min = 0; br.max = 100; br.step = 1; br.value = sv; br.title = "明るさ（右ほど明るい）";
-    br.oninput = () => { const v = +br.value; dot.style.opacity = (0.12 + 0.88 * v / 100).toFixed(2); dot.style.transform = `scale(${(0.7 + 0.5 * v / 100).toFixed(2)})`; const b = sliderToBright(v); meta.firstChild.textContent = lookText(b, fadeFor(b, glowT !== null ? glowT : glowTime(p.bright, p.fade))); };
+    // brightness: keeps the afterglow seconds (as far as the new brightness can reach)
+    const row = (label, title) => { const r = el("div", "pre-row"), s = el("input"), v = el("span", "pre-val");
+      s.type = "range"; s.min = 0; s.max = 100; s.step = 1; s.title = title; r.append(el("span", "", label), v, s); return [r, s, v]; };
+    const [brRow, br, brVal] = row("明るさ", "明るさ（右ほど明るい）");
+    const [glRow, gl, glVal] = row("残光", "光ってから見えなくなるまで（右ほど長い。明るい部屋での目安）");
+    const secs = glowTime(p.bright, p.fade);
+    const show = (b, f) => { brVal.textContent = brightToSlider(b); glVal.textContent = glowText(b, f); gl.value = glowToSlider(b, glowTime(b, f)); gl.disabled = glowRange(b).hi < GLOW_SEEN; };
+    br.value = sv; show(p.bright, p.fade);
+    br.oninput = () => { const v = +br.value; dot.style.opacity = (0.12 + 0.88 * v / 100).toFixed(2); dot.style.transform = `scale(${(0.7 + 0.5 * v / 100).toFixed(2)})`; const b = sliderToBright(v); show(b, fadeFor(b, secs)); };
     br.onchange = () => {
-      const b = sliderToBright(+br.value), t = glowT !== null ? glowT : glowTime(p.bright, p.fade);
-      wantPresets(presets.map((q, k) => k === i ? { ...q, bright: b, fade: fadeFor(b, t) } : q), undefined, "明るさを変えました", i);
+      const b = sliderToBright(+br.value);
+      wantPresets(presets.map((q, k) => k === i ? { ...q, bright: b, fade: fadeFor(b, secs) } : q), undefined, "明るさを変えました", i);
+    };
+    gl.oninput = () => { glVal.textContent = glowText(p.bright, fadeFor(p.bright, sliderToGlow(p.bright, +gl.value))); };
+    gl.onchange = () => {
+      const f = fadeFor(p.bright, sliderToGlow(p.bright, +gl.value));
+      wantPresets(presets.map((q, k) => k === i ? { ...q, fade: f } : q), undefined, "残光の長さを変えました", i);
     };
     // bottom: switch by the clock. The checkbox turns it on / off; clicking the time shows hour / minute selects.
     const at = el("div", "pre-at");
@@ -1496,7 +1582,8 @@ function renderPresets() {
       tm.onchange = () => { if (!tm.value) return; const [h, m] = tm.value.split(":").map(Number); setAt(h * 60 + m); };
       at.append(tm);
     }
-    card.append(top, glow, meta, br, at);
+    const sl = el("div", "pre-sl"); sl.append(brRow, glRow);
+    card.append(top, glow, sl, at);
     // pick it by clicking anywhere but the controls
     card.onclick = e => {   // switch to it (it stays until the button or the next preset time) and flash once
       if (e.target.closest("input, button, .pre-at")) return;
@@ -1523,12 +1610,7 @@ function renderPresets() {
     box.append(add);
   }
   $("preNote").textContent = presets.length ? `${presets.length} / 5 個` : "基板につなぐと表示します（ファーム 2.5.0 以降）";
-  if (glowT !== null && document.activeElement !== $("iGlow")) {
-    $("iGlow").value = glowToSlider(glowT);
-    $("glowSec").textContent = glowT.toFixed(1) + " 秒";
-  }
 }
-$("defText").textContent = DEFAULT_TEXT;
 renderPresets();
 
 // ---------------- buttons ----------------
@@ -1543,12 +1625,6 @@ document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
   cmd(`${b.dataset.set} ${Math.round(+v)}`, "反映しました", true);
 });
 $("hvOff").onclick = () => status.hv_target === 0 ? cmd("hv " + lastHv, "高圧を再開しました", true) : cmd("hv 0", "高圧を止めました");
-$("iGlow").oninput = () => { $("glowSec").textContent = sliderToGlow(+$("iGlow").value).toFixed(1) + " 秒"; };
-$("iGlow").onchange = () => {
-  if (!presets.length) return;
-  glowT = sliderToGlow(+$("iGlow").value);
-  wantPresets(presets.map(p => ({ ...p, fade: fadeFor(p.bright, glowT) })), undefined, "残光の長さを変えました", preCur);
-};
 function addPreset() {
   if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
   if (presets.length >= 5) return;
@@ -1559,11 +1635,10 @@ $("defaults").onclick = () => {
   if (!writer) { toast("先に「基板につなぐ」を押してください"); return; }
   if (!confirm("設定とプリセットをデフォルトに戻して、基板に保存します。よろしいですか？\n\n" + DEFAULT_TEXT)) return;
   keepLog = 60; cmd("default"); send("save"); send("log 10"); send("pre"); send("get");
-  glowT = null; toast("デフォルトに戻しました");
+  toast("デフォルトに戻しました");
 };
 $("syncGo").onclick = () => { if (!writer) { toast("先に「基板につなぐ」を押してください"); return; } if (!startSync()) toast("足りない記録はありません"); };
-$("tryLook").onclick = () => cmd("test", "試し点灯");
-const KEEP_JP = { "0": "keep-alive を切りました", "5 100": "keep-alive を入れました（5 秒ごとに 0.1 秒）", "1 1000": "keep-alive を流し続けます（約 115 mA）" };
+const KEEP_JP = { "0": "keep-alive を切りました", "5 100": "keep-alive を入れました（5 秒ごとに 0.1 秒）" };
 document.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => { cmd("keep " + b.dataset.keep, KEEP_JP[b.dataset.keep], true); send("get"); });
 document.querySelectorAll("[data-fill]").forEach(b => b.onclick = () => { cmd("fill " + b.dataset.fill, b.dataset.fill === "on" ? "明るさをそろえるようにしました" : "回路だけで光るようにしました", true); send("get"); });
 document.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => { cmd("watch " + b.dataset.watch, b.dataset.watch === "on" ? "見張りを入れました" : "見張りを切りました", true); send("get"); });
@@ -1641,6 +1716,86 @@ if (!("serial" in navigator)) { $("nosupport").style.display = "block"; $("conne
 let savedTheme = "light";
 try { savedTheme = localStorage.getItem("stardust.theme") || "light"; } catch (e) {}
 applyTheme(savedTheme);
+// ---------------- firmware update (updi.js, 2.5.2) ----------------
+// The latest firmware sits next to this page (firmware/v2/latest.json + the HEX). Writing goes over UPDI with the
+// PROG / RUN switch on PROG, so the normal connection is closed first.
+let fwLatest = null, fwSkipped = false;
+const verCmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+function showFw() {
+  const known = !!(port && status.fw && isV2());
+  $("fwBoard").textContent = known ? status.fw : "—";
+  const badge = $("fwBadge");
+  if (!known) { badge.className = "fwbadge"; badge.textContent = "基板をつなぐと出ます"; }
+  else if (!fwLatest) { badge.className = "fwbadge"; badge.textContent = "最新の版を確かめられません"; }
+  else if (verCmp(fwLatest.version, status.fw) > 0) { badge.className = "fwbadge new"; badge.textContent = "更新できます"; }
+  else { badge.className = "fwbadge ok"; badge.textContent = "最新です"; }
+  // the notice at the top: until "今はしない", which lasts only while this page is open (reopen → shown again)
+  const older = known && fwLatest && verCmp(fwLatest.version, status.fw) > 0;
+  const skipped = fwSkipped;
+  $("fwNotice").style.display = older && !skipped ? "block" : "none";
+  if (older) $("fwNoticeText").textContent = `新しいファーム ${fwLatest.version} が公開されています（この基板は ${status.fw}）。「診断」タブの「ファームの更新」から書き込めます。`;
+  if (!fwLatest) { $("fwNew").textContent = "—"; $("fwDate").textContent = "読めませんでした"; $("fwNotes").textContent = ""; return; }
+  $("fwNew").textContent = fwLatest.version;
+  $("fwDate").textContent = fwLatest.date.replace(/-/g, "/") + " 公開";
+  $("fwNotes").textContent = fwLatest.notes ? "変わったこと: " + fwLatest.notes + "。" : "";
+}
+fetch("firmware/v2/latest.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => { fwLatest = j; showFw(); })
+  .catch(() => showFw());
+setInterval(showFw, 2000);
+function fwError(e) {
+  const m = e.message || String(e);
+  if (m === "no-echo" || m.startsWith("not-found")) return "書き込めませんでした。スイッチが RUN（右）のままになっていないか確かめてください。PROG（左）にして USB を挿し直してから、もう一度「書き込む」を押してください。何も書き込んでいません。";
+  if (m === "cancelled") return "やめました。何も書き込んでいません。";
+  if (/not an ATtiny3217/.test(m)) return "星屑灯 v2 の基板ではないようです。何も書き込んでいません（" + m + "）。";
+  if (/open/i.test(m)) return "ポートを開けませんでした。ほかのアプリ（Arduino IDE など）やほかのタブが使っていないか確かめてください（" + m + "）。";
+  return "途中で止まりました（" + m + "）。もう一度「書き込む」を押せば、最初から書き直します。";
+}
+$("fwNoticeGo").onclick = () => {
+  document.querySelector('[data-tab=diag]').click();
+  // wait until the tab is laid out, then bring the section's heading to the top (of the tab pane and of the page)
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const h = $("fwHead"), pane = $("tab-diag");
+    pane.scrollTo({ top: h.offsetTop - pane.offsetTop - 8, behavior: "smooth" });
+    h.scrollIntoView({ block: "start", behavior: "smooth" });
+    h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
+  }));
+};
+localStorage.removeItem("fwSkip");   // left by an earlier version of this page
+$("fwNoticeSkip").onclick = () => { fwSkipped = true; showFw(); };
+$("fwStart").onclick = async () => {
+  if (port) {   // close the normal connection: the update opens the port in UPDI's own format
+    send("ev off");
+    await new Promise(r => setTimeout(r, 450));
+    if (reader) try { await reader.cancel(); } catch (e) {}
+    for (let i = 0; i < 40 && port; i++) await new Promise(r => setTimeout(r, 50));
+  }
+  $("fwSteps").style.display = "block"; $("fwGo").style.display = ""; $("fwNote").textContent = "";
+  $("fwStart").style.display = "none";   // the steps are open: only 「書き込む」 is left
+};
+$("fwGo").onclick = async () => {
+  if (!fwLatest) { toast("最新のファームの情報を読めませんでした"); return; }
+  if (port) { toast("先に「切断する」を押してください"); return; }
+  let p;
+  try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x1a86, usbProductId: 0x7523 }] }); }
+  catch (e) { return; }   // nothing picked
+  const lock = on => { $("fwGo").disabled = $("fwStart").disabled = $("connect").disabled = on; };
+  lock(true);
+  $("fwBar").style.display = "block"; $("fwBar").value = 0;
+  const t0 = Date.now();
+  try {
+    const hex = await fetch("firmware/v2/" + fwLatest.file, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HEX を読めませんでした"); return r.text(); });
+    await StardustUpdi.flash(p, hex, (text, f) => { $("fwNote").textContent = text + "…"; $("fwBar").value = f; },
+      async () => confirm("この基板は、書き込むと設定（高圧・プリセット・管の学習など）が消える作りです。書き込んだあと「設定」タブで設定し直してください。続けますか？"));
+    $("fwNote").textContent = `${fwLatest.version} を書き込みました（${Math.round((Date.now() - t0) / 1000)} 秒）。スイッチを RUN に戻して USB を挿し直し、「基板につなぐ」を押してください。`;
+  } catch (e) {
+    $("fwNote").textContent = fwError(e);
+  } finally {
+    lock(false);
+  }
+};
+if (!("serial" in navigator)) $("fwStart").disabled = true;
+
 demo(true);
 updateHeroText(); updateStats(); showStatus(); renderCharts(); renderDt();
 setInterval(() => { updateStats(); renderCharts(); updateHeroText(); }, 30000);
