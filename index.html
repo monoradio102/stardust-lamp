@@ -282,9 +282,9 @@
       <div class="stat"><div class="k">宇宙線</div><div class="v" id="sC">—<small>/時</small></div><div class="s" id="sCs">2 本同時、直近 1 時間</div></div>
       <div class="stat"><div class="k">管 A</div><div class="v" id="sA" style="color:var(--a)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
       <div class="stat"><div class="k">管 B</div><div class="v" id="sB" style="color:var(--b)">—<small>/分</small></div><div class="s">直近 10 分の平均</div></div>
-      <div class="stat"><div class="k">高圧</div><div class="v" id="sHV">—<small>V</small></div><div class="s" id="sHVs">目標 —</div></div>
+      <div class="stat" title="鉛直強度 I₀：真上を向いた 1 m² の窓を、1 秒間に、真上から 1 sr（ステラジアン）の範囲で抜けるミューオンの数。同時計数の数を、2 本の管を同時に抜けられる広さ（幾何学的受け入れ 5.37 cm²·sr）で割って出します。立てた置き方のときだけ正しい値になります。文献値 70 は、海面で測られたミューオン（運動量 1 GeV/c 以上）の値をまとめたもの（PDG）です"><div class="k">宇宙線の強さ</div><div class="v" id="sD">—<small></small></div><div class="s" id="sDs">鉛直強度（文献値 70）</div></div>
       <div class="stat"><div class="k" id="sBatK">線量の目安</div><div class="v" id="sBat">—<small>V</small></div><div class="s" id="sBats">—</div></div>
-      <div class="stat"><div class="k">捉えた宇宙線の合計</div><div class="v" id="sD">—<small></small></div><div class="s" id="sDs">この星屑灯がとらえた合計</div></div>
+      <div class="stat"><div class="k">高圧</div><div class="v" id="sHV">—<small>V</small></div><div class="s" id="sHVs">目標 —</div></div>
     </div>
   </div>
 
@@ -714,6 +714,7 @@ function launchDemoTrack() {  // demo tracks do not leave stars behind
 // ---------------- numbers ----------------
 function updateHeroText() {}
 const sum = (rs, k) => rs.reduce((s, r) => s + r[k], 0);
+const ACCEPT_CM2SR = 5.37, I0_BOOK = 70;   // see updateStats
 function updateStats() {
   const now = Date.now() / 1000;
   recent = recent.filter(r => r.time > now - 3600);
@@ -730,17 +731,30 @@ function updateStats() {
   setV("sB", s10 >= 60 ? (sum(r10, "B") * 60 / s10).toFixed(1) : "—", "/分");
   if (s60 >= 600) { setV("sC", (sum(rh, "C") * 3600 / s60).toFixed(0), "/時"); $("sCs").textContent = "2 本同時、直近 1 時間"; }
   else { setV("sC", sum(rh, "C"), "回"); $("sCs").textContent = s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : "2 本同時、直近 1 時間"; }
-  // the lamp's whole life: coincidences from the board ("rec": hits) plus those seen live since; the time from its
-  // record count (one record a minute while powered)
+  // vertical intensity of cosmic-ray muons I0 = R / G, from the longest stretch we have: the lamp's whole record
+  // (coincidences counted by the board, "rec", plus those seen live since; one record a minute while powered),
+  // else the last hour. G is the acceptance of the two tubes one above the other (M4011, cathode 6 cm long and 10 mm
+  // across, centres 12 mm apart; Monte Carlo with I0 cos^2, efficiency 1), so the value holds only while the lamp
+  // stands upright. The 2026-12 report: 69.6 +- 0.9 against the textbook 70 (PDG, p > 1 GeV/c)
+  let cN = 0, cMin = 0, label = "";
   if (recTotal && recTotal.hits !== null) {
-    const hits = recTotal.hits + recent.filter(r => r.time > recTotal.at).reduce((s, r) => s + r.C, 0);
-    const n = recTotal.n + Math.max(0, Math.floor((Date.now() / 1000 - recTotal.at) / 60));
-    // about a million a year: from 100,000 count in 万 (10,000) so it stays short; then fit the tile's width
-    setV("sD", hits < 1e5 ? hits.toLocaleString() : hits < 1e7 ? (hits / 1e4).toFixed(1) + "万" : Math.round(hits / 1e4) + "万", "個");
-    const v = $("sD"); v.style.fontSize = "";
+    cN = recTotal.hits + recent.filter(r => r.time > recTotal.at).reduce((s, r) => s + r.C, 0);
+    cMin = recTotal.n + Math.max(0, Math.floor((Date.now() / 1000 - recTotal.at) / 60));
+    label = (cMin < 60 ? `${cMin} 分間` : cMin < 1440 ? `${(cMin / 60).toFixed(1)} 時間` : `${cMin < 14400 ? (cMin / 1440).toFixed(1) : Math.round(cMin / 1440)} 日間`);
+  }
+  if (!(cMin >= 60 && cN > 0) && s60 >= 600) {   // no long record yet: the last hour (±9 %)
+    cN = sum(rh, "C"); cMin = s60 / 60; label = s60 >= 3600 ? "直近 1 時間" : `直近 ${Math.floor(s60 / 60)} 分`;
+  }
+  if (cMin >= 10 && cN > 0) {
+    const i0 = cN / (cMin * 60) / ACCEPT_CM2SR * 1e4;
+    setV("sD", i0.toFixed(cN >= 2500 ? 1 : 0), "/m²·s·sr");   // a decimal once the count error is under 2 %
+    const v = $("sD"); v.style.fontSize = "";   // fit the tile's width
     for (let f = parseFloat(getComputedStyle(v).fontSize) - 2; v.scrollWidth > v.clientWidth && f >= 18; f -= 2) v.style.fontSize = f + "px";
-    $("sDs").textContent = (n < 60 ? `${n} 分間` : n < 1440 ? `${(n / 60).toFixed(1)} 時間` : `${n < 14400 ? (n / 1440).toFixed(1) : Math.round(n / 1440)} 日間`) + "で";
-  } else { setV("sD", "—", ""); $("sDs").textContent = recTotal && recTotal.counting ? "本体で数えています…" : "この星屑灯がとらえた合計"; }
+    $("sDs").textContent = `文献値 ${I0_BOOK}・${label}`;   // the textbook value first: a narrow tile cuts the end
+  } else {
+    setV("sD", "—", "");
+    $("sDs").textContent = recTotal && recTotal.counting ? "本体で数えています…" : s60 ? `集計中（${Math.floor(s60 / 60)} 分）` : `鉛直強度（文献値 ${I0_BOOK}）`;
+  }
   if (isV2()) {  // rough dose: mean CPM per tube x the board's factor (not a measuring instrument)
     // shown after 3 min (about 100 counts, ±10 %); the average then grows to the last 10 min
     const f = status.dose || 0.0066;
