@@ -10,9 +10,14 @@
    "C": 83
   },
   "board_count": {
-   "A": 2595,
-   "B": 2645,
-   "C": 83
+   "A": 2581,
+   "B": 2632,
+   "C": 82
+  },
+  "host_count": {
+   "A": 2581,
+   "B": 2633,
+   "C": 82
   },
   "rate_per_min": {
    "A": 16.494,
@@ -34,29 +39,34 @@
  },
  "up": {
   "start": "2026-12-16T12:16",
-  "end": "2026-12-21T12:16",
-  "minutes": 7200.0,
-  "hours": 120.0,
+  "end": "2026-12-23T12:16",
+  "minutes": 10080.0,
+  "hours": 168.0,
   "count": {
-   "A": 124359,
-   "B": 124697,
-   "C": 16176
+   "A": 173299,
+   "B": 173689,
+   "C": 22623
   },
   "board_count": {
-   "A": 124370,
-   "B": 124703,
-   "C": 16176
+   "A": 173273,
+   "B": 173670,
+   "C": 22618
+  },
+  "host_count": {
+   "A": 173273,
+   "B": 173670,
+   "C": 22618
   },
   "rate_per_min": {
-   "A": 17.272,
-   "B": 17.319,
-   "C": 2.247
+   "A": 17.192,
+   "B": 17.231,
+   "C": 2.244
   },
-  "c_rate_err": 0.018,
+  "c_rate_err": 0.015,
   "hv": {
    "min": 375.0,
    "max": 379.8,
-   "mean": 379.2,
+   "mean": 379.1,
    "sd": 0.34
   },
   "v5": {
@@ -65,11 +75,11 @@
   },
   "longest_record_gap_s": 61.8,
   "board_match_pct": {
-   "A": -0.009,
-   "B": -0.005,
+   "A": 0.0,
+   "B": 0.0,
    "C": 0.0
   },
-  "days": 5.0
+  "days": 7.0
  },
  "geometry": {
   "main": {
@@ -79,10 +89,10 @@
    "G_side": 0.79,
    "stacked_over_side": 6.8,
    "pred_per_min": 2.26,
-   "meas_over_pred": 1.0,
-   "I0_m2": 69.7,
-   "I0_err_m2": 0.6,
-   "J1_m2_s": 110.0,
+   "meas_over_pred": 0.99,
+   "I0_m2": 69.6,
+   "I0_err_m2": 0.5,
+   "J1_m2_s": 109.0,
    "J1_cm2_min": 0.66,
    "theta_median_deg": 27.0
   },
@@ -94,8 +104,8 @@
    "stacked_over_side": 6.8,
    "pred_per_min": 2.06,
    "meas_over_pred": 1.09,
-   "I0_m2": 76.2,
-   "I0_err_m2": 0.6,
+   "I0_m2": 76.1,
+   "I0_err_m2": 0.5,
    "J1_m2_s": 120.0,
    "J1_cm2_min": 0.72,
    "theta_median_deg": 27.0
@@ -127,14 +137,14 @@
   "side_over_up": 0.23,
   "side_over_up_err": 0.03,
   "singles_change_pct": {
-   "A": 4.7,
-   "B": 3.1
+   "A": 4.2,
+   "B": 2.6
   },
   "iso_per_min": 0.23,
   "iso_share_up_pct": 10
  },
  "accidental_pred": {
-  "per_min": 0.001,
+  "per_min": 0.00099,
   "per_day": 1.4,
   "share_pct": 0.044
  },
@@ -171,84 +181,86 @@
   "longest_gap_s": 22.0
  },
  "per_minute": {
-  "minutes": 7200,
-  "mean": 2.247,
-  "var": 2.267,
+  "minutes": 10080,
+  "mean": 2.244,
+  "var": 2.263,
   "obs": [
-   766,
-   1711,
-   1907,
-   1471,
-   789,
-   345,
-   144,
-   47,
-   16,
-   4
+   1076,
+   2400,
+   2681,
+   2019,
+   1119,
+   506,
+   189,
+   62,
+   23,
+   4,
+   1
   ],
   "exp": [
-   761.4,
-   1710.6,
-   1921.6,
-   1439.1,
-   808.3,
-   363.2,
-   136.0,
-   43.6,
-   12.3,
-   3.9
+   1068.4,
+   2398.0,
+   2690.9,
+   2013.1,
+   1129.5,
+   507.0,
+   189.7,
+   60.8,
+   17.1,
+   4.3,
+   1.2
   ],
-  "chi2": 4.7,
-  "dof": 7,
-  "p": 0.69
+  "chi2": 2.3,
+  "dof": 8,
+  "p": 0.97
  },
  "interval": {
-  "n": 16175,
+  "n": 22622,
   "mean_s": 26.7,
-  "median_s": 18.2,
+  "median_s": 18.5,
   "exp_median_s": 18.5,
   "max_s": 267,
-  "p_max": 0.74,
-  "chi2": 29.4,
+  "p_max": 1.05,
+  "chi2": 27.1,
   "dof": 23,
-  "p": 0.17,
+  "p": 0.25,
   "bins": 25
  },
  "hourly_c": {
-  "hours": 119,
+  "hours": 167,
   "first": "2026-12-16T13:00",
-  "mean": 134.9,
+  "mean": 134.7,
   "min": 102,
-  "max": 161,
-  "chi2": 108.6,
-  "dof": 118,
-  "p": 0.72,
+  "max": 172,
+  "chi2": 167.3,
+  "dof": 166,
+  "p": 0.46,
   "rel_err_pct": 8.6
  },
  "pressure": {
   "p_hour_min": 1009.7,
-  "p_hour_max": 1025.6,
-  "span_hpa": 16.0,
-  "t_min": 19.9,
+  "p_hour_max": 1029.8,
+  "span_hpa": 20.1,
+  "t_min": 15.2,
   "t_max": 26.2,
-  "beta_pct_per_hpa": -0.03,
-  "beta_err": 0.2,
-  "beta_sigma": 0.1,
-  "r": -0.01,
-  "r_temp": -0.14,
-  "r_p_temp": 0.07,
-  "chi2_after": 108.6,
-  "dof_after": 117,
+  "beta_pct_per_hpa": -0.07,
+  "beta_err": 0.13,
+  "beta_sigma": 0.5,
+  "r": -0.04,
+  "r_temp": -0.06,
+  "r_p_temp": -0.58,
+  "chi2_after": 167.1,
+  "dof_after": 165,
   "ref": [
    -0.15,
    -0.2
   ],
-  "readings": 769,
-  "swing_pct": 2.8,
-  "data_factor_3sigma": 11
+  "readings": 1029,
+  "swing_pct": 3.5,
+  "data_factor_3sigma": 5
  },
  "per_day": {
-  "count": 3240,
+  "count": 3230,
   "rel_err_pct": 1.8
  }
 }

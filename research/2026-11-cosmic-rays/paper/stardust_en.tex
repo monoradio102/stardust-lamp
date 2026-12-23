@@ -16,7 +16,7 @@
 \date{December 2026}
 
 \begin{abstract}
-Hoshikuzu-to (``stardust lamp'') is a lamp that lights only when two stacked Geiger--M\"uller tubes fire together. We evaluate it as a counter of cosmic-ray muons. A 120-hour run of a production board on a desk indoors gave 16,176 coincidences, a rate of $R = 2.247 \pm 0.018\permin$. The counts per minute follow a Poisson distribution ($\chi^2$ test, $p = 0.69$) and the waiting times an exponential one ($p = 0.17$). Chance coincidences, measured from 24 hours of time differences recorded on a second unit, are $0.046 \pm 0.006$\% of the total. A Monte Carlo calculation of the geometric factor from the measured tube dimensions and a $\cos^2\theta$ zenith-angle distribution gives a vertical intensity of $I_0 = 69.7 \pm 0.6\Iunit$ (statistical only), in line with the accepted value of about 70. Laying the tubes side by side leaves the single rates nearly unchanged and divides the coincidences by $4.3 \pm 0.5$. The barometric coefficient from the on-board sensor, $-0.03 \pm 0.20$\,\%/hPa, shows no significant effect over a 16\,hPa swing.
+Hoshikuzu-to (``stardust lamp'') is a lamp that lights only when two stacked Geiger--M\"uller tubes fire together. We evaluate it as a counter of cosmic-ray muons. A 168-hour run of a production board on a desk indoors gave 22,623 coincidences, a rate of $R = 2.244 \pm 0.015\permin$. The counts per minute follow a Poisson distribution ($\chi^2$ test, $p = 0.97$) and the waiting times an exponential one ($p = 0.25$). Chance coincidences, measured from 24 hours of time differences recorded on a second unit, are $0.046 \pm 0.006$\% of the total. A Monte Carlo calculation of the geometric factor from the measured tube dimensions and a $\cos^2\theta$ zenith-angle distribution gives a vertical intensity of $I_0 = 69.6 \pm 0.5\Iunit$ (statistical only), in line with the accepted value of about 70. Laying the tubes side by side leaves the single rates nearly unchanged and divides the coincidences by $4.3 \pm 0.5$. The barometric coefficient from the on-board sensor, $-0.07 \pm 0.13$\,\%/hPa, shows no significant effect over a 20\,hPa swing.
 \end{abstract}
 
 \maketitle
@@ -57,7 +57,7 @@ The detector is a pair of M4011 GM tubes, mounted with their axes horizontal, on
 GM tubes & 2 $\times$ M4011 (10~mm dia.) \\
 Cathode length & 60~mm \\
 Arrangement & axes horizontal, stacked, 12~mm apart \\
-High voltage & 380~V (mean 379.2~V, s.d.\ 0.34~V) \\
+High voltage & 380~V (mean 379.1~V, s.d.\ 0.34~V) \\
 Coincidence window & $\tau = 100\us$ \\
 Dead time & $\tau_d = 200\us$ per tube \\
 Location & indoors, on a desk \\
@@ -80,7 +80,7 @@ The coincidence is made twice. In the analog path a capacitor charges, and the L
 
 The board was connected by USB to a small Linux computer, which logged with its own (NTP-synchronized) clock (1)~every event, labeled tube A, tube B or coincidence $C$; (2)~the board's one-minute summaries of high voltage and counts; and (3)~pressure and temperature from the on-board barometer (TOKMAS BMP388) every ten minutes. Events reach the computer in batches about 0.5~s apart, which sets the time resolution of the event log.
 
-Table~\ref{tab:runs} lists the runs. The main results come from run~1. Before it, the lamp was laid on its back so that the two tubes lay side by side at the same height (Sec.~\ref{sec:placement}). One minute on each side of the change was dropped. For the chance-coincidence measurement, a second unit with the same board and firmware (run~2) recorded the time difference of the two tubes. In run~1 the longest gap between one-minute records was 62~s, and recounting the event log reproduced the board's own one-minute counts exactly for $C$ and within 0.01\% for tubes A and B.
+Table~\ref{tab:runs} lists the runs. The main results come from run~1. Before it, the lamp was laid on its back so that the two tubes lay side by side at the same height (Sec.~\ref{sec:placement}). One minute on each side of the change was dropped. For the chance-coincidence measurement, a second unit with the same board and firmware (run~2) recorded the time difference of the two tubes. In run~1 the longest gap between one-minute records was 62~s, and recounting the event log between the first and the last record reproduced the board's own one-minute counts exactly for tubes A and B and for $C$.
 
 \begin{table}[b]
 \caption{Runs (Japan Standard Time).}
@@ -90,7 +90,7 @@ Table~\ref{tab:runs} lists the runs. The main results come from run~1. Before it
  & Period & Length \\
 \hline
 Side by side & 2026-12-16 09:36 -- 2026-12-16 12:14 & 158 min \\
-Run 1 & 2026-12-16 12:16 -- 2026-12-21 12:16 & 120 h \\
+Run 1 & 2026-12-16 12:16 -- 2026-12-23 12:16 & 168 h \\
 Run 2 & 2026-12-20 14:19 -- 2026-12-21 14:19 & 24 h \\
 \end{tabular}
 \end{ruledtabular}
@@ -100,7 +100,7 @@ Run 2 & 2026-12-20 14:19 -- 2026-12-21 14:19 & 24 h \\
 
 \subsection{Rates}
 
-Table~\ref{tab:rates} gives the counts of run~1. Most single counts are due to ambient gamma rays. With about 3,240 coincidences a day, one day fixes the rate to $\pm1.8$\%.
+Table~\ref{tab:rates} gives the counts of run~1. Most single counts are due to ambient gamma rays. With about 3,230 coincidences a day, one day fixes the rate to $\pm1.8$\%.
 
 \begin{table}[b]
 \caption{Counts and rates in run 1.}
@@ -109,9 +109,9 @@ Table~\ref{tab:rates} gives the counts of run~1. Most single counts are due to a
 \begin{tabular}{lrr}
  & Counts & Rate (min$^{-1}$) \\
 \hline
-Coincidences $C$ & 16,176 & $2.247 \pm 0.018$ \\
-Tube A & 124,359 & 17.27 \\
-Tube B & 124,697 & 17.32 \\
+Coincidences $C$ & 22,623 & $2.244 \pm 0.015$ \\
+Tube A & 173,299 & 17.19 \\
+Tube B & 173,689 & 17.23 \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -123,12 +123,12 @@ If arrivals are independent and the rate $R$ is constant, the number $k$ counted
 P(k) = \frac{\lambda^{k} e^{-\lambda}}{k!}, \quad \lambda = R\,\Delta T, \label{eq:poisson} \\
 p(\Delta t) = R\, e^{-R\Delta t}, \quad \Delta t_{1/2} = \frac{\ln 2}{R}. \label{eq:expo}
 \end{gather}
-The counts per minute (7,200 minutes) have mean 2.247 and variance 2.267, as $\sigma^2 = \lambda$ requires, and a $\chi^2$ test of the whole distribution gives $\chi^2 = 4.7$ for 7 degrees of freedom ($p = 0.69$; Fig.~\ref{fig:poisson}). The 16,175 waiting times have mean 26.7~s and median 18.2~s, against $\Delta t_{1/2} = 18.5$~s from Eq.~(\ref{eq:expo}). Because event times come in 0.5~s batches, we compare with the exponential in 5~s bins: $\chi^2 = 29.4$ for 23 degrees of freedom ($p = 0.17$; Fig.~\ref{fig:intervals}). No test rejects independent arrivals.
+The counts per minute (10,080 minutes) have mean 2.244 and variance 2.263, as $\sigma^2 = \lambda$ requires, and a $\chi^2$ test of the whole distribution gives $\chi^2 = 2.3$ for 8 degrees of freedom ($p = 0.97$; Fig.~\ref{fig:poisson}). The 22,622 waiting times have mean 26.7~s and median 18.5~s, against $\Delta t_{1/2} = 18.5$~s from Eq.~(\ref{eq:expo}). Because event times come in 0.5~s batches, we compare with the exponential in 5~s bins: $\chi^2 = 27.1$ for 23 degrees of freedom ($p = 0.25$; Fig.~\ref{fig:intervals}). No test rejects independent arrivals.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/en/poisson.png}
-\caption{Distribution of coincidences per minute. Bars: measured; dots: Eq.~(\ref{eq:poisson}) with $\lambda = 2.247$.}
+\caption{Distribution of coincidences per minute. Bars: measured; dots: Eq.~(\ref{eq:poisson}) with $\lambda = 2.244$.}
 \label{fig:poisson}
 \end{figure}
 
@@ -160,13 +160,13 @@ During run~2 the tubes of this unit had a 1.5~mm aluminum plate between them for
 
 \subsection{Stability and air pressure}
 
-The hourly coincidences (119 hours) have mean 134.9, minimum 102 and maximum 161; a constant gives $\chi^2 = 108.6$ for 118 degrees of freedom ($p = 0.72$; Fig.~\ref{fig:timeline}). No change beyond statistics is seen.
+The hourly coincidences (167 hours) have mean 134.7, minimum 102 and maximum 172; a constant gives $\chi^2 = 167.3$ for 166 degrees of freedom ($p = 0.46$; Fig.~\ref{fig:timeline}). No change beyond statistics is seen.
 
 The muon rate falls as the air pressure $P$ rises,
 \begin{equation}
 \Delta R/R = \beta\,\Delta P, \label{eq:baro}
 \end{equation}
-with $\beta \approx -0.15$ to $-0.20$\,\%/hPa for muons at sea level.\cite{dorman} During run~1 the hourly mean pressure ranged over 1009.7--1025.6~hPa. A Poisson regression of the hourly counts, $C_h = \exp(a + \beta\,\Delta P_h)$, gives $\beta = -0.03 \pm 0.20$\,\%/hPa (Fig.~\ref{fig:pressure}), consistent with the literature within 1$\sigma$ but also with zero. A 16~hPa swing should change the rate by only about 2.8\%, far below the 8.6\% statistical error of one hour; seeing the literature value at 3$\sigma$ needs about 11 times more data. The correlation of the coincidences with board temperature (19.9--26.2~$^\circ$C) is $-0.14$.
+with $\beta \approx -0.15$ to $-0.20$\,\%/hPa for muons at sea level.\cite{dorman} During run~1 the hourly mean pressure ranged over 1009.7--1029.8~hPa. A Poisson regression of the hourly counts, $C_h = \exp(a + \beta\,\Delta P_h)$, gives $\beta = -0.07 \pm 0.13$\,\%/hPa (Fig.~\ref{fig:pressure}), consistent with the literature within 1$\sigma$ but also with zero. A 20~hPa swing should change the rate by only about 3.5\%, far below the 8.6\% statistical error of one hour; seeing the literature value at 3$\sigma$ needs about 5 times more data. The correlation of the coincidences with board temperature (15.2--26.2~$^\circ$C) is $-0.06$.
 
 \begin{figure*}[t]
 \centering
@@ -185,7 +185,7 @@ with $\beta \approx -0.15$ to $-0.20$\,\%/hPa for muons at sea level.\cite{dorma
 \subsection{Orientation}
 \label{sec:placement}
 
-With the lamp on its back and the tubes side by side, the single rates hardly changed (lower by 4.7\% and 3.1\%), while the coincidences dropped to $0.525 \pm 0.058\permin$ (83 events; Fig.~\ref{fig:placement}). The ratio to the stacked arrangement is $4.3 \pm 0.5$: what passes through both tubes comes from above. The geometric factor, however, predicts a ratio of 6.8. If the coincidences contain an isotropic part $s$ besides a part that follows the geometry (6.8$\,x + s$ stacked, $x + s$ side by side), then $s \approx 0.23\permin$, about 10\% of the stacked rate. Air showers and secondaries from surrounding material are candidates. The side-by-side period lasted only 158 minutes, so the ratio is uncertain by $\pm11$\%.
+With the lamp on its back and the tubes side by side, the single rates hardly changed (lower by 4.2\% and 2.6\%), while the coincidences dropped to $0.525 \pm 0.058\permin$ (83 events; Fig.~\ref{fig:placement}). The ratio to the stacked arrangement is $4.3 \pm 0.5$: what passes through both tubes comes from above. The geometric factor, however, predicts a ratio of 6.8. If the coincidences contain an isotropic part $s$ besides a part that follows the geometry (6.8$\,x + s$ stacked, $x + s$ side by side), then $s \approx 0.23\permin$, about 10\% of the stacked rate. Air showers and secondaries from surrounding material are candidates. The side-by-side period lasted only 158 minutes, so the ratio is uncertain by $\pm11$\%.
 
 \begin{figure}[t]
 \centering
@@ -213,13 +213,13 @@ where $\varepsilon$ lumps detection efficiency and shielding. We computed $G$ by
 \begin{tabular}{ccccc}
 Length & $G$ (cm$^2$\,sr) & Predicted & Meas./pred. & $I_0$ ($\mathrm{m^{-2}s^{-1}sr^{-1}}$) \\
 \hline
-6.0~cm & 5.37 & 2.26 & 1.00 & $69.7 \pm 0.6$ \\
-5.5~cm & 4.91 & 2.06 & 1.09 & $76.2 \pm 0.6$ \\
+6.0~cm & 5.37 & 2.26 & 0.99 & $69.6 \pm 0.5$ \\
+5.5~cm & 4.91 & 2.06 & 1.09 & $76.1 \pm 0.5$ \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-Inverting Eq.~(\ref{eq:G}) with $\varepsilon = 1$ gives $I_0 = R/G = 69.7 \pm 0.6\Iunit$ for the cathode length, in line with the accepted value of about $70\Iunit$.\cite{pdg} The flux through a horizontal surface is $J_1 = (\pi/2)\,I_0 = 0.66$\,cm$^{-2}$\,min$^{-1}$. The error is statistical only. Systematic effects are the uncertain counting length (9\%), efficiency and shielding ($\varepsilon < 1$ raises $I_0$), the isotropic part of Sec.~\ref{sec:placement} (about 10\%, which lowers it), and the tube spacing (1~mm changes $G$ by about 8\%). Agreement with the accepted value to about 10\% is the fair statement. The median zenith angle of counted muons is 27$^\circ$ (Fig.~\ref{fig:zenith}).
+Inverting Eq.~(\ref{eq:G}) with $\varepsilon = 1$ gives $I_0 = R/G = 69.6 \pm 0.5\Iunit$ for the cathode length, in line with the accepted value of about $70\Iunit$.\cite{pdg} The flux through a horizontal surface is $J_1 = (\pi/2)\,I_0 = 0.66$\,cm$^{-2}$\,min$^{-1}$. The error is statistical only. Systematic effects are the uncertain counting length (9\%), efficiency and shielding ($\varepsilon < 1$ raises $I_0$), the isotropic part of Sec.~\ref{sec:placement} (about 10\%, which lowers it), and the tube spacing (1~mm changes $G$ by about 8\%). Agreement with the accepted value to about 10\% is the fair statement. The median zenith angle of counted muons is 27$^\circ$ (Fig.~\ref{fig:zenith}).
 
 \begin{figure}[t]
 \centering
@@ -230,7 +230,7 @@ Inverting Eq.~(\ref{eq:G}) with $\varepsilon = 1$ gives $I_0 = R/G = 69.7 \pm 0.
 
 \section{Conclusions}
 
-A lamp made for decoration works as a quantitative counter of cosmic-ray muons. The coincidence rate is $2.247 \pm 0.018\permin$; arrivals follow a Poisson process and the rate stayed constant over 5 days. Chance coincidences, measured directly, are $0.046 \pm 0.006$\% of the total. The prediction from the tube geometry and the $\cos^2\theta$ law agrees with the measurement and gives $I_0 = 69.7 \pm 0.6\Iunit$. Laying the tubes side by side divides only the coincidences by 4.3. The barometric coefficient, $-0.03 \pm 0.20$\,\%/hPa, shows no significant effect in 5 days with one unit.
+A lamp made for decoration works as a quantitative counter of cosmic-ray muons. The coincidence rate is $2.244 \pm 0.015\permin$; arrivals follow a Poisson process and the rate stayed constant over 7 days. Chance coincidences, measured directly, are $0.046 \pm 0.006$\% of the total. The prediction from the tube geometry and the $\cos^2\theta$ law agrees with the measurement and gives $I_0 = 69.6 \pm 0.5\Iunit$. Laying the tubes side by side divides only the coincidences by 4.3. The barometric coefficient, $-0.07 \pm 0.13$\,\%/hPa, shows no significant effect in 7 days with one unit.
 
 \section{Further work}
 

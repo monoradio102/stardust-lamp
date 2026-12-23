@@ -26,9 +26,9 @@ import numpy as np
 from scipy import stats
 
 # HK-003: the run of the paper. The lamp was laid on its back by hand (tubes side by side) and stood up again;
-# one minute either side of each move is left out. The upright run is exactly 120 hours.
+# one minute either side of each move is left out. The upright run is exactly 7 days (168 hours).
 SIDE = ("2026-12-16T09:36:00", "2026-12-16T12:14:00")
-UP = ("2026-12-16T12:16:00", "2026-12-21T12:16:00")
+UP = ("2026-12-16T12:16:00", "2026-12-23T12:16:00")
 # HK-004 (same board and firmware, its own pair of tubes): time differences of the pairs, 24 hours.
 # A 1.5 mm aluminium plate lay between its tubes in this period (another experiment); chance overlaps do not
 # depend on it, only on the single rates.
@@ -127,8 +127,9 @@ def poisson_fit(x):
     exp = n * stats.poisson.pmf(np.arange(kmax + 1), lam)
     exp[-1] += n * stats.poisson.sf(kmax, lam)
     o, e = list(obs), list(exp)
-    while len(e) > 2 and e[-1] < 5:
-        e[-2] += e.pop(); o[-2] += o.pop()
+    while len(e) > 2 and e[-1] < 5:   # pop first: "e[-2] += e.pop()" would add into the bin before the last
+        last_e, last_o = e.pop(), o.pop()
+        e[-1] += last_e; o[-1] += last_o
     o, e = np.array(o), np.array(e)
     chi2 = float(((o - e) ** 2 / e).sum())
     dof = len(o) - 2
@@ -144,9 +145,12 @@ def run_summary(ev, mins, a, b):
     minutes = (b - a).total_seconds() / 60
     hv = [r[1] for r in rows]
     gaps = [(y[0] - x[0]).total_seconds() for x, y in zip(rows, rows[1:])]
-    board = {k: sum(r[2 + i] for r in rows) for i, k in enumerate("ABC")}
+    # the board's record of a minute is stamped at its end: compare the events between the first and the last record
+    # with the records after the first, so that no partial minute at either edge counts
+    board = {k: sum(r[2 + i] for r in rows[1:]) for i, k in enumerate("ABC")}
+    host = counts(window(ev, rows[0][0], rows[-1][0]))
     return dict(start=a.isoformat(timespec="minutes"), end=b.isoformat(timespec="minutes"),
-                minutes=round(minutes, 1), hours=round(minutes / 60, 2), count=n, board_count=board,
+                minutes=round(minutes, 1), hours=round(minutes / 60, 2), count=n, board_count=board, host_count=host,
                 rate_per_min={k: round(n[k] / minutes, 3) for k in "ABC"},
                 c_rate_err=round(math.sqrt(n["C"]) / minutes, 3),
                 hv=dict(min=min(hv), max=max(hv), mean=round(float(np.mean(hv)), 1), sd=round(float(np.std(hv)), 2)),
@@ -169,7 +173,7 @@ def main():
     R["side"] = run_summary(ev, mins, side_a, side_b)
     R["up"] = U = run_summary(ev, mins, up_a, up_b)
     S = R["side"]
-    U["board_match_pct"] = {k: round((U["count"][k] / U["board_count"][k] - 1) * 100, 3) for k in "ABC"}
+    U["board_match_pct"] = {k: round((U["host_count"][k] / U["board_count"][k] - 1) * 100, 3) for k in "ABC"}
     U["days"] = round(U["hours"] / 24, 2)
 
     # --- acceptance and the intensity it gives (efficiency 1)
