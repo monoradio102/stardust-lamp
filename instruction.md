@@ -55,7 +55,7 @@ USB ケーブルと USB 充電器は入っていません。お手持ちのも�
 
 ## パソコンで見る・変える（Web モニター）
 
-<img src="images/ui_connect_preset.gif" width="600" alt="Web モニターで基板につなぎ、設定を開いてプリセットの明るさと時刻を変えるところ">
+<img src="images/ui_connect_preset.gif" width="760" alt="Web モニターで基板につなぎ、設定を開いてプリセットの明るさと時刻を変えるところ">
 
 **https://monoradio102.github.io/stardust-lamp/**
 
@@ -75,7 +75,7 @@ USB ケーブルと USB 充電器は入っていません。お手持ちのも�
 - 本体に残った記録を CSV に書き出す
 - おおよその線量（µSv/h）を見る
 
-<img src="images/ui_export_csv.gif" width="600" alt="記録を開き、書き出す期間を選んで CSV に書き出すところ">
+<img src="images/ui_export_csv.gif" width="760" alt="記録を開き、書き出す期間を選んで CSV に書き出すところ">
 
 Web モニターで記録したデータは、そのブラウザの中にだけ残り、どこにも送られません。
 
