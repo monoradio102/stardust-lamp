@@ -1225,6 +1225,8 @@ function finishDump() {
     `# 書き出し: ${localStamp(new Date())}（パソコンの時刻）`,
     "# time は本体の時計（日本時間）。flags: 1 = 時計が止まっていた、2 = 高圧の異常、4 = 気圧なし、8 以上 = 見張りの異常の種類 × 8",
     "# A・B = 管ごとの数、C = 2 本同時（宇宙線）、D = 1 ms ずらした同時（偶然の目安）、seconds = 数えた秒数",
+    // the window and dead time as set now (the records do not keep them); report_prompt.md reads the window from here
+    `# 同時の幅: ${status.win_us > 0 ? status.win_us + " µs" : "不明（ふだんは 100 µs）"}、不感時間: ${status.dead_us > 0 ? status.dead_us + " µs" : "不明"}（書き出したときの設定）`,
     "seq,time,seconds,A,B,C,D,hPa,degC,hv_V,v5_V,mode,flags"];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([[...head, ...dumpRows].join("\n") + "\n"], { type: "text/csv" }));
